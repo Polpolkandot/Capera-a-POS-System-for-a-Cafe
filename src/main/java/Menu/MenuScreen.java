@@ -1,8 +1,9 @@
 package Menu;
+
 import Main.POSCAFE;
 import javafx.scene.layout.VBox;
 
-public class MenuScreen{
+public class MenuScreen {
     private VBox root;
     private POSCAFE app;
 
