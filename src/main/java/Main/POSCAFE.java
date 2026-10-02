@@ -2,7 +2,7 @@ package Main;
 import Checkout.CheckoutScreen;
 import History.HistoryScreen;
 import Inventory.InventoryScreen;
-import Login.LoginScreen;
+import Login.LogInScreen;
 import Menu.MenuScreen;
 import More.MoreScreen;
 
@@ -18,7 +18,7 @@ public class POSCAFE extends Application {
     public void start(Stage stage) {
         this.stage = stage;
         stage.setTitle("CaPera v1.0 beta");
-        LoginScreen login = new LoginScreen(this);
+        LogInScreen login = new LogInScreen(this);
         scene = new Scene(login.getView(), 1280, 720);
         stage.setScene(scene);
         stage.show();
@@ -29,7 +29,7 @@ public class POSCAFE extends Application {
     }
 
     public void showLogIn(){
-        LoginScreen login = new LoginScreen(this);
+        LogInScreen login = new LogInScreen(this);
         scene.setRoot(login.getView());
     }
     
