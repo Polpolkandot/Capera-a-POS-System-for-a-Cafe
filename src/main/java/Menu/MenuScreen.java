@@ -9,6 +9,7 @@ public class MenuScreen{
     public MenuScreen(POSCAFE app){
         this.app = app;
         root = new VBox();
+        root.setStyle( "-fx-background-color: #1c130d;");
     }
     
     public VBox getView(){
