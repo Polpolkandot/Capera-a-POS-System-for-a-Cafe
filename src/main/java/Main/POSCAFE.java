@@ -144,11 +144,10 @@ public class POSCAFE extends Application {
     
     public void showMenuScreen(){
         MenuScreen menu = new MenuScreen(this);
-        showScreen(menu.getView(), posBtn);
-    }
-
-    public void showCheckoutScreen(){
         CheckoutScreen checkout = new CheckoutScreen(this);
+
+        checkout.SetContent(menu.getView());
+
         showScreen(checkout.getView(), posBtn);
     }
 
