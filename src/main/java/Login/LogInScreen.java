@@ -4,25 +4,39 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 
 public class LogInScreen{
     private VBox root;
-    private VBox root2;
     private POSCAFE app;
 
     public LogInScreen(POSCAFE app){
         this.app = app;
 
-        Label title = new Label("Welcome to CaPera!");
-        title.setStyle("-fx-font-family: Arial;" + "-fx-font-weight: 600;" + "-fx-font-size: 30px;");
+        Label title = new Label("Welcome to ");
+        title.setStyle("-fx-font-family: Arial;" + "-fx-font-weight: 600;" + "-fx-font-size: 30px;" + "-fx-text-fill: YELLOW;");
+
+        Image logoImage = new Image("https://cdn.discordapp.com/attachments/1547819862028718170/1555880760853012550/Black_and_White_Minimalist_Modern_Creative_Design_Logo.png?backend=b2&ex=6ac22260&is=6ac0d0e0&hm=d7dcc8ba329a4a8bbaa3d381546e71437eb9b65fc1b7b97330a477b90eb519c6&");
+        ImageView logoView = new ImageView(logoImage); 
+        logoView.setFitWidth(160);
+        logoView.setFitHeight(80);
+        Rectangle imageCorner = new Rectangle(160, 80);
+        imageCorner.setArcHeight(20);
+        imageCorner.setArcWidth(30);
+        logoView.setClip(imageCorner);
+        javafx.scene.layout.VBox titleHeader = new javafx.scene.layout.VBox(5);
+        titleHeader.setAlignment(Pos.CENTER);
+        titleHeader.getChildren().addAll(title, logoView);
 
         Label username = new Label("Username");
-        username.setStyle("-fx-font-family: Arial;" + "-fx-font-size: 12px");
+        username.setStyle("-fx-font-family: Arial;" + "-fx-font-size: 12px; -fx-text-fill: yellow;");
         TextField inputUser = new TextField();
         inputUser.setAlignment(Pos.CENTER_LEFT);
         inputUser.setMinWidth(160);
@@ -36,8 +50,8 @@ public class LogInScreen{
         userBox.getChildren().addAll(username, inputUser);
 
         Label password = new Label("Password");
-        password.setStyle("-fx-font-family: Arial;" + "-fx-font-size: 12px");
-        TextField inputPass = new TextField();
+        password.setStyle("-fx-font-family: Arial;" + "-fx-font-size: 12px; -fx-text-fill: yellow;");
+        PasswordField inputPass = new PasswordField();
         inputPass.setAlignment(Pos.CENTER_LEFT);
         inputPass.setMinWidth(160);
         inputPass.setMaxWidth(160);
@@ -65,15 +79,16 @@ public class LogInScreen{
         backgroundLayout.setHeight(300);
         backgroundLayout.setArcWidth(40);
         backgroundLayout.setArcHeight(40);
-        backgroundLayout.setFill(Color.web("#ffae00"));
+        backgroundLayout.setFill(Color.web("#695c41", 0.75));
 
         StackPane layoutContainer = new StackPane();
         layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
         
-        root = new VBox(20);
+        Image image = new Image("https://primer.com.ph/food/wp-content/uploads/sites/4/2025/06/IN-Cafe-Bar-ext-1-1154x1536.jpg");
+        root = new VBox(15);
         root.setAlignment(Pos.CENTER);
-        root.getChildren().addAll(title, layoutContainer);
-
+        root.getChildren().addAll(titleHeader, layoutContainer);
+        root.setBackground(javafx.scene.layout.Background.fill(new javafx.scene.paint.ImagePattern(image)));
     }
     
     public VBox getView(){
