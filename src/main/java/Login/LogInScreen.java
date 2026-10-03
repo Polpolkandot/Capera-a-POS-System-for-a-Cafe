@@ -16,6 +16,7 @@ import javafx.scene.image.ImageView;
 public class LogInScreen{
     private VBox root;
     private POSCAFE app;
+    //dapat same na yan ng filename
 
     public LogInScreen(POSCAFE app){
         this.app = app;
