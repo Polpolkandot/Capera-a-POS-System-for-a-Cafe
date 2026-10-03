@@ -18,6 +18,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -51,14 +52,25 @@ public class POSCAFE extends Application {
     }
 
     private void topBar(){
-        Label logo = new Label("POS CAFE Logo");
-        logo.setStyle("-fx-text-fill: #f5e6d3; -fx-font-size: 15px;");
+
 
         Label name = new Label("CaPera");
         name.setStyle("-fx-text-fill: #fff3e6; -fx-font-size: 16px; -fx-font-weight: bold;");
 
         Label tagline = new Label("Cafe Point-of-Sale System");
         tagline.setStyle("-fx-text-fill: #a8978a; -fx-font-size: 11px;");
+
+        Image logo = new Image(getClass().getResourceAsStream("/logo.png"));
+        ImageView logoView = new ImageView(logo);
+        logoView.setFitWidth(140);
+        logoView.setFitHeight(60); 
+        Rectangle logoCorner = new Rectangle(140, 60);
+        logoCorner.setArcHeight(20);
+        logoCorner.setArcWidth(30);
+        logoView.setClip(logoCorner);
+        javafx.scene.layout.HBox LOGO = new javafx.scene.layout.HBox(5);
+        LOGO.setAlignment(Pos.CENTER);
+        LOGO.getChildren().addAll(logoView, name, tagline);
 
         Label terminal = new Label("TERMINAL: POS-TERM-01 \u2022 REGISTER 01 ONLINE \u2022 10:42 AM");
         terminal.setStyle("-fx-background-color: #2a1c14; -fx-background-radius: 20; -fx-padding: 6 16 6 16; -fx-text-fill: #d9c7b5; -fx-font-size: 11px;");
@@ -81,10 +93,10 @@ public class POSCAFE extends Application {
         HBox.setHgrow(leftSpace, Priority.ALWAYS);
         HBox.setHgrow(rightSpace, Priority.ALWAYS);
 
-        VBox brand = new VBox(1, name, tagline);
+        VBox brand = new VBox(1, LOGO);
         VBox accountBox = new VBox(1, account, counter);
         accountBox.setAlignment(Pos.CENTER_RIGHT);
-        topBar = new HBox(12, logo, brand, leftSpace, terminal, rightSpace, accountBox, roleBadge, logout);
+        topBar = new HBox(12, brand, leftSpace, terminal, rightSpace, accountBox, roleBadge, logout);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(12, 20, 12, 20));
         topBar.setStyle("-fx-background-color: #24170f;");
@@ -115,6 +127,7 @@ public class POSCAFE extends Application {
         shell.setCenter(view);
         if (active == null){
             shell.setBottom(null);
+            shell.setTop(null);
             return;
         }
         shell.setBottom(navBar);
