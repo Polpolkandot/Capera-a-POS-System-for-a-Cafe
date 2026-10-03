@@ -99,18 +99,18 @@ public class POSCAFE extends Application {
         topBar = new HBox(12, brand, leftSpace, terminal, rightSpace, accountBox, roleBadge, logout);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(12, 20, 12, 20));
-        topBar.setStyle("-fx-background-color: #24170f;");
+        topBar.setStyle("-fx-background-color: #1c130d;");
     }
 
     private void navBar(){
-        posBtn = createNavButton("POS", () -> showMenuScreen());
+        posBtn = createNavButton("Menu", () -> showMenuScreen());
         inventoryBtn = createNavButton("Inventory", () -> showInventoryScreen());
         historyBtn = createNavButton("History", () -> showHistoryScreen());
         moreBtn = createNavButton("More", () -> showMoreScreen());
 
         navBar = new HBox(10, posBtn, inventoryBtn, historyBtn, moreBtn);
         navBar.setAlignment(Pos.CENTER);
-        navBar.setStyle("-fx-padding: 10; -fx-background-color: #46210c");
+        navBar.setStyle("-fx-padding: 10; -fx-background-color: #24170f;");
     }
 
     private Button createNavButton(String text, Runnable action){

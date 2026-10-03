@@ -9,6 +9,7 @@ public class CheckoutScreen{
     public CheckoutScreen(POSCAFE app){
         this.app = app;
         root = new VBox();
+        
     }
     
     public VBox getView(){

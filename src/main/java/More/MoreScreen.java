@@ -9,6 +9,7 @@ public class MoreScreen{
     public MoreScreen(POSCAFE app){
         this.app = app;
         root = new VBox();
+        root.setStyle( "-fx-background-color: #24170f;");
     }
     
     public VBox getView(){
