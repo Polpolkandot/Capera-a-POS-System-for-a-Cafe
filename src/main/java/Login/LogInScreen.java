@@ -13,12 +13,10 @@
     import javafx.scene.image.Image;
     import javafx.scene.image.ImageView;
 
-    public class LogInScreen{
-        private VBox root;
-        private POSCAFE app;
+    public class LogInScreen extends Main.POSCAFE.Screen{
 
         public LogInScreen(POSCAFE app){
-            this.app = app;
+            super(app);
 
             Label title = new Label("Welcome to ");
             title.setStyle("-fx-font-family: Arial;" + "-fx-font-weight: 600;" + "-fx-font-size: 30px;" + "-fx-text-fill: YELLOW;");
@@ -83,14 +81,11 @@
             StackPane layoutContainer = new StackPane();
             layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
             
-            Image image = new Image("https://primer.com.ph/food/wp-content/uploads/sites/4/2025/06/IN-Cafe-Bar-ext-1-1154x1536.jpg");
-            root = new VBox(15);
-            root.setAlignment(Pos.CENTER);
-            root.getChildren().addAll(titleHeader, layoutContainer);
-            root.setBackground(javafx.scene.layout.Background.fill(new javafx.scene.paint.ImagePattern(image)));
-        }
-        
-        public VBox getView(){
-            return root;
+            Image image = new Image("/bg.jpg");
+            VBox page = (VBox) root;
+            page.setSpacing(15);
+            page.setAlignment(Pos.CENTER);
+            page.getChildren().addAll(titleHeader, layoutContainer);
+            page.setBackground(javafx.scene.layout.Background.fill(new javafx.scene.paint.ImagePattern(image)));
         }
     }
