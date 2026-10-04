@@ -6,6 +6,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -63,12 +64,53 @@ public class LogInScreen{
         inputPass.setMinWidth(160);
         inputPass.setMaxWidth(160);
         inputPass.setPromptText("Enter password");
-        inputPass.setStyle("-fx-background-radius: 20px;" + "-fx-border-radius: 20px;");
+        inputPass.setStyle("-fx-background-radius: 20px;" + "-fx-border-radius: 20px; -fx-padding: 5px 30px 5px 10px;");
+
+        TextField passVissible = new TextField();
+        passVissible.setAlignment(Pos.CENTER_LEFT);
+        passVissible.setMinWidth(160);
+        passVissible.setMaxWidth(160);
+        passVissible.setPromptText("Enter password");
+        passVissible.setStyle("-fx-background-radius: 20px;" + "-fx-border-radius: 20px; -fx-padding: 5px 30px 5px 10px;");
+        passVissible.setVisible(false);
+        passVissible.setManaged(false);
+        passVissible.textProperty().bindBidirectional(inputPass.textProperty());
+        
+        Image eyeClosed = new Image("/eyeClose.png");
+        Image eyeOpen = new Image("/eyeOpen.png");
+        ImageView eyeView = new ImageView(eyeClosed);
+        eyeView.setFitWidth(16);
+        eyeView.setFitHeight(16);
+        eyeView.setPreserveRatio(true);
+        Button toggleBtn = new Button();
+        toggleBtn.setGraphic(eyeView);
+        toggleBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #555555; -fx-font-size: 13px; -fx-cursor: hand;");
+        toggleBtn.setOnAction(e -> {
+            boolean show = inputPass.isVisible();
+            inputPass.setVisible(!show);
+            inputPass.setManaged(!show);
+            passVissible.setVisible(show);
+            passVissible.setManaged(show);
+
+            if (show) {
+                eyeView.setImage(eyeOpen);
+                passVissible.requestFocus();
+            }
+            else {
+                eyeView.setImage(eyeClosed);
+                inputPass.requestFocus();
+            }
+        });
+        StackPane passwordStack = new StackPane();
+        passwordStack.setMaxWidth(160);
+        passwordStack.getChildren().addAll(inputPass, passVissible, toggleBtn);
+        StackPane.setAlignment(toggleBtn, Pos.CENTER_RIGHT);
+        StackPane.setMargin(toggleBtn, new Insets(0, 8, 0, 0));
 
         VBox passBox = new VBox(5);
         passBox.setAlignment(Pos.CENTER_LEFT);
         passBox.setMaxWidth(160);
-        passBox.getChildren().addAll(password, inputPass);
+        passBox.getChildren().addAll(password, passwordStack);
 
         Button loginButton = new Button("Login");
         loginButton.setStyle("-fx-font-family: Arial;" + "-fx-background-color: #84570a;" + "-fx-font-size: 15px;");
@@ -91,7 +133,7 @@ public class LogInScreen{
         StackPane layoutContainer = new StackPane();
         layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
         
-        Image image = new Image("https://primer.com.ph/food/wp-content/uploads/sites/4/2025/06/IN-Cafe-Bar-ext-1-1154x1536.jpg");
+        Image image = new Image("/loginBackground.jpg");
         root = new VBox(15);
         root.setAlignment(Pos.CENTER);
         root.getChildren().addAll(titleHeader, layoutContainer);

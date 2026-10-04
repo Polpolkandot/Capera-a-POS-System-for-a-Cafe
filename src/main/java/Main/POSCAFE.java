@@ -59,8 +59,8 @@ public class POSCAFE extends Application {
 
         Label tagline = new Label("Cafe Point-of-Sale System");
         tagline.setStyle("-fx-text-fill: #a8978a; -fx-font-size: 11px;");
-
-        Image logo = new Image(getClass().getResourceAsStream("/logo.png"));
+        
+        Image logo = new Image("/logo.png");
         ImageView logoView = new ImageView(logo);
         logoView.setFitWidth(140);
         logoView.setFitHeight(60); 
