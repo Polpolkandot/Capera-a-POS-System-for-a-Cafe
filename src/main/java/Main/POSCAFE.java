@@ -118,8 +118,8 @@ public class POSCAFE extends Application {
 
         Label tagline = new Label("Cafe Point-of-Sale System");
         tagline.setStyle("-fx-text-fill: #a8978a; -fx-font-size: 11px;");
-
-        Image logo = new Image(getClass().getResourceAsStream("/logo.png"));
+        
+        Image logo = new Image("/logo.png");
         ImageView logoView = new ImageView(logo);
         logoView.setFitWidth(140);
         logoView.setFitHeight(60); 
@@ -162,7 +162,7 @@ public class POSCAFE extends Application {
     }
 
     private void navBar(){
-        posBtn = createNavButton("POS", () -> showMenuScreen());
+        posBtn = createNavButton("Menu", () -> showMenuScreen());
         inventoryBtn = createNavButton("Inventory", () -> showInventoryScreen());
         historyBtn = createNavButton("History", () -> showHistoryScreen());
         moreBtn = createNavButton("More", () -> showMoreScreen());

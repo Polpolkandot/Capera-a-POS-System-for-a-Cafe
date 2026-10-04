@@ -47,7 +47,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
         Button Checkout = new Button("CHECKOUT");
         Checkout.setMaxWidth(Double.MAX_VALUE);
-
+        
         VBox Bottom = new VBox(8, total, Checkout);
         Bottom.setAlignment(Pos.BOTTOM_CENTER);
 
