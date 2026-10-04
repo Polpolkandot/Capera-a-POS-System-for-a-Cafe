@@ -18,12 +18,10 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.shape.StrokeType;
 import javafx.scene.text.Text;
 
-public class LogInScreen{
-    private VBox root;
-    private POSCAFE app;
+    public class LogInScreen extends Main.POSCAFE.Screen{
 
-    public LogInScreen(POSCAFE app){
-        this.app = app;
+        public LogInScreen(POSCAFE app){
+            super(app);
 
         Text title = new Text("Welcome To ");
         title.setFont(Font.font("Times New Roman", FontWeight.BOLD, 30));
@@ -130,17 +128,14 @@ public class LogInScreen{
         backgroundLayout.setArcHeight(40);
         backgroundLayout.setFill(Color.web("#695c41", 0.75));
 
-        StackPane layoutContainer = new StackPane();
-        layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
-        
-        Image image = new Image("/loginBackground.jpg");
-        root = new VBox(15);
-        root.setAlignment(Pos.CENTER);
-        root.getChildren().addAll(titleHeader, layoutContainer);
-        root.setBackground(javafx.scene.layout.Background.fill(new javafx.scene.paint.ImagePattern(image)));
+            StackPane layoutContainer = new StackPane();
+            layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
+            
+            Image image = new Image("/bg.jpg");
+            VBox page = (VBox) root;
+            page.setSpacing(15);
+            page.setAlignment(Pos.CENTER);
+            page.getChildren().addAll(titleHeader, layoutContainer);
+            page.setBackground(javafx.scene.layout.Background.fill(new javafx.scene.paint.ImagePattern(image)));
+        }
     }
-    
-    public VBox getView(){
-        return root;
-    }
-}

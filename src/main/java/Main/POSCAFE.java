@@ -22,6 +22,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.Pane;
 
 public class POSCAFE extends Application {
     private Stage stage;
@@ -33,6 +34,24 @@ public class POSCAFE extends Application {
 
     private String NAV_STYLE = "-fx-background-radius: 20; -fx-background-color: #2b2b2b; -fx-text-fill: white; -fx-font-size: 16px;"; // default colors ng buttons
     private String NAV_ACTIVE_STYLE = "-fx-background-radius: 20; -fx-background-color: #f5e6d3; -fx-text-fill: black; -fx-font-size: 16px;"; // kulay sa current button
+
+    public static class Screen{
+        protected Pane root;
+        protected POSCAFE app;
+
+        public Screen(POSCAFE app){
+            this(app, new VBox());
+        }
+
+        public Screen(POSCAFE app, Pane root){
+            this.app = app;
+            this.root = root;
+        }
+
+        public Pane getView(){
+            return root;
+        }
+    }
 
     @Override
     public void start(Stage stage) {
@@ -51,9 +70,49 @@ public class POSCAFE extends Application {
         
     }
 
-    private void topBar(){
+    private void showScreen(Node view, Button active){
+        shell.setCenter(view);
+        if (active == null){
+            shell.setBottom(null);
+            shell.setTop(null);
+            return;
+        }
+        shell.setBottom(navBar);
+        shell.setTop(topBar);
+        for (Button b : new Button[]{posBtn, inventoryBtn, historyBtn, moreBtn}){
+            b.setStyle(b == active ? NAV_ACTIVE_STYLE : NAV_STYLE);
+        }
+    }
 
+    public void showLogIn(){
+        LogInScreen login = new LogInScreen(this);
+        showScreen(login.getView(), null);
+    }
+    
+    public void showMenuScreen(){
+        MenuScreen menu = new MenuScreen(this);
+        CheckoutScreen checkout = new CheckoutScreen(this);
 
+        checkout.SetContent(menu.getView());
+
+        showScreen(checkout.getView(), posBtn);
+    }
+
+    public void showInventoryScreen(){
+        InventoryScreen inventory = new InventoryScreen(this);
+        showScreen(inventory.getView(), inventoryBtn);
+    }
+
+    public void showHistoryScreen(){
+        HistoryScreen history = new HistoryScreen(this);
+        showScreen(history.getView(), historyBtn);
+    }
+
+    public void showMoreScreen(){
+        MoreScreen more = new MoreScreen(this);
+        showScreen(more.getView(), moreBtn);
+    }
+        private void topBar(){
         Label name = new Label("CaPera");
         name.setStyle("-fx-text-fill: #fff3e6; -fx-font-size: 16px; -fx-font-weight: bold;");
 
@@ -99,7 +158,7 @@ public class POSCAFE extends Application {
         topBar = new HBox(12, brand, leftSpace, terminal, rightSpace, accountBox, roleBadge, logout);
         topBar.setAlignment(Pos.CENTER_LEFT);
         topBar.setPadding(new Insets(12, 20, 12, 20));
-        topBar.setStyle("-fx-background-color: #1c130d;");
+        topBar.setStyle("-fx-background-color:  #24170f;");
     }
 
     private void navBar(){
@@ -110,7 +169,7 @@ public class POSCAFE extends Application {
 
         navBar = new HBox(10, posBtn, inventoryBtn, historyBtn, moreBtn);
         navBar.setAlignment(Pos.CENTER);
-        navBar.setStyle("-fx-padding: 10; -fx-background-color: #24170f;");
+        navBar.setStyle("-fx-padding: 10; -fx-background-color: #1c130d;");
     }
 
     private Button createNavButton(String text, Runnable action){
@@ -121,48 +180,5 @@ public class POSCAFE extends Application {
         btn.setOnAction(e -> action.run());
         HBox.setHgrow(btn, Priority.ALWAYS);
         return btn;
-    }
-
-    private void showScreen(Node view, Button active){
-        shell.setCenter(view);
-        if (active == null){
-            shell.setBottom(null);
-            shell.setTop(null);
-            return;
-        }
-        shell.setBottom(navBar);
-        shell.setTop(topBar);
-        for (Button b : new Button[]{posBtn, inventoryBtn, historyBtn, moreBtn}){
-            b.setStyle(b == active ? NAV_ACTIVE_STYLE : NAV_STYLE);
-        }
-    }
-
-    public void showLogIn(){
-        LogInScreen login = new LogInScreen(this);
-        showScreen(login.getView(), null);
-    }
-    
-    public void showMenuScreen(){
-        MenuScreen menu = new MenuScreen(this);
-        CheckoutScreen checkout = new CheckoutScreen(this);
-
-        checkout.SetContent(menu.getView());
-
-        showScreen(checkout.getView(), posBtn);
-    }
-
-    public void showInventoryScreen(){
-        InventoryScreen inventory = new InventoryScreen(this);
-        showScreen(inventory.getView(), inventoryBtn);
-    }
-
-    public void showHistoryScreen(){
-        HistoryScreen history = new HistoryScreen(this);
-        showScreen(history.getView(), historyBtn);
-    }
-
-    public void showMoreScreen(){
-        MoreScreen more = new MoreScreen(this);
-        showScreen(more.getView(), moreBtn);
     }
 }
