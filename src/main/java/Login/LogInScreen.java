@@ -131,7 +131,7 @@ import javafx.scene.text.Text;
             StackPane layoutContainer = new StackPane();
             layoutContainer.getChildren().addAll(backgroundLayout, layoutBox);
             
-            Image image = new Image("/bg.jpg");
+            Image image = new Image("/loginBackground.jpg");
             VBox page = (VBox) root;
             page.setSpacing(15);
             page.setAlignment(Pos.CENTER);
