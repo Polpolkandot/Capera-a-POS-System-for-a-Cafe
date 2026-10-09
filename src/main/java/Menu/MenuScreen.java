@@ -1,6 +1,5 @@
 package Menu;
 import Main.POSCAFE;
-import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -11,15 +10,13 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 
-public class MenuScreen{
-    private BorderPane root;
-    private POSCAFE app;
-    private VBox Menu;
+public class MenuScreen extends Main.POSCAFE.Screen{
+    private BorderPane layout;
     private FlowPane grid;
 
     public MenuScreen(POSCAFE app){
-        this.app = app;
-        root = new BorderPane();
+        super(app, new BorderPane());
+        layout = (BorderPane) root;
         root.setStyle("-fx-background-color: #1c130d;");
 
         ToggleGroup group = new ToggleGroup();
@@ -57,8 +54,8 @@ public class MenuScreen{
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
-        root.setTop(topBar);
-        root.setCenter(scroll);
+        layout.setTop(topBar);
+        layout.setCenter(scroll);
 
         CoffeeTab.setSelected(true);
         showCoffee();
@@ -103,9 +100,5 @@ public class MenuScreen{
         return selected
             ? "-fx-background-color: #a26b35; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 20;"
             : "-fx-background-color: #d9b48a; -fx-text-fill: black; -fx-background-radius: 20;";
-    }
-    
-    public BorderPane getView(){
-        return root;
     }
 }
