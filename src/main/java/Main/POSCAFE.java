@@ -112,7 +112,8 @@ public class POSCAFE extends Application {
         MoreScreen more = new MoreScreen(this);
         showScreen(more.getView(), moreBtn);
     }
-        private void topBar(){
+    
+    private void topBar(){
         Label name = new Label("CaPera");
         name.setStyle("-fx-text-fill: #fff3e6; -fx-font-size: 16px; -fx-font-weight: bold;");
 
@@ -169,7 +170,7 @@ public class POSCAFE extends Application {
 
         navBar = new HBox(10, posBtn, inventoryBtn, historyBtn, moreBtn);
         navBar.setAlignment(Pos.CENTER);
-        navBar.setStyle("-fx-padding: 10; -fx-background-color: #1c130d;");
+        navBar.setStyle("-fx-padding: 10; -fx-background-color: #1c130d");
     }
 
     private Button createNavButton(String text, Runnable action){

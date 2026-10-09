@@ -2,17 +2,12 @@ package Inventory;
 import Main.POSCAFE;
 import javafx.scene.layout.VBox;
 
-public class InventoryScreen{
+public class InventoryScreen extends Main.POSCAFE.Screen{
     private VBox root;
-    private POSCAFE app;
 
     public InventoryScreen(POSCAFE app){
-        this.app = app;
-        root = new VBox();
-        root.setStyle( "-fx-background-color: #24170f");
+        super(app);
+        root.setStyle( "-fx-background-color: #1c130d");
     }
     
-    public VBox getView(){
-        return root;
-    }
 }

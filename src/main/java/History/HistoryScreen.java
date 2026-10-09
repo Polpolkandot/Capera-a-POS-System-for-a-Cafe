@@ -2,17 +2,12 @@ package History;
 import Main.POSCAFE;
 import javafx.scene.layout.VBox;
 
-public class HistoryScreen{
+public class HistoryScreen extends Main.POSCAFE.Screen{
     private VBox root;
-    private POSCAFE app;
 
     public HistoryScreen(POSCAFE app){
-        this.app = app;
-        root = new VBox();
-        root.setStyle( "-fx-background-color: #24170f");
+        super(app);
+        root.setStyle( "-fx-background-color: #1c130d");
     }
-    
-    public VBox getView(){
-        return root;
-    }
+
 }

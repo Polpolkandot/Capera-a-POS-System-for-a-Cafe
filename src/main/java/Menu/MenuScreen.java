@@ -1,6 +1,5 @@
 package Menu;
 import Main.POSCAFE;
-import javafx.scene.layout.VBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -13,7 +12,6 @@ import javafx.scene.layout.HBox;
 
 public class MenuScreen extends Main.POSCAFE.Screen{
     private BorderPane layout;
-    private VBox Menu;
     private FlowPane grid;
 
     public MenuScreen(POSCAFE app){
