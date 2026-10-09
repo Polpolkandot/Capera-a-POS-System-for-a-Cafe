@@ -53,7 +53,6 @@ public class POSCAFE extends Application {
 
     private void topBar(){
 
-
         Label name = new Label("CaPera");
         name.setStyle("-fx-text-fill: #fff3e6; -fx-font-size: 16px; -fx-font-weight: bold;");
 
