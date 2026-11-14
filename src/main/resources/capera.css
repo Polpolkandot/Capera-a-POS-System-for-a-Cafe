@@ -1,0 +1,163 @@
+.root {
+    -canvas: #1e120c;
+    -section: #2a1810;
+    -card: #2f1e16;
+    -raised: #3d261c;
+    -edge: #4a2e22;
+    -peach: #f7d9c4;
+    -tan: #e8b996;
+    -cream: #fdf9f4;
+    -oat: #e6d7cc;
+    -muted: #a8968a;
+    -espresso: #1e120c;
+    -sage: #8fa98f;
+    -amber: #e0a35c;
+    -terracotta: #d46a55;
+    -line: rgba(247, 217, 196, 0.12);
+
+    -fx-font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+    -fx-font-size: 14px;
+    -fx-background-color: -canvas;
+    -fx-text-fill: -cream;
+    -fx-base: -raised;
+    -fx-accent: -tan;
+    -fx-focus-color: -tan;
+    -fx-faint-focus-color: rgba(247, 217, 196, 0.15);
+    -fx-control-inner-background: -raised;
+    -fx-text-base-color: -cream;
+    -fx-text-background-color: -cream;
+    -fx-prompt-text-fill: -muted;
+}
+
+.label { -fx-text-fill: -cream; }
+
+.display    { -fx-font-size: 32px; -fx-font-weight: 800; }
+.headline   { -fx-font-size: 22px; -fx-font-weight: 700; }
+.title      { -fx-font-size: 16px; -fx-font-weight: 700; }
+.body-bold  { -fx-font-weight: 600; }
+.muted      { -fx-text-fill: -muted; }
+.oat        { -fx-text-fill: -oat; }
+.small      { -fx-font-size: 12px; }
+.eyebrow    { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: -tan; }
+.number     { -fx-font-size: 28px; -fx-font-weight: 800; }
+.money-big  { -fx-font-size: 40px; -fx-font-weight: 800; }
+.peach      { -fx-text-fill: -peach; }
+.sage       { -fx-text-fill: -sage; }
+.amber      { -fx-text-fill: -amber; }
+.danger     { -fx-text-fill: -terracotta; }
+.error-text { -fx-text-fill: #ffb4ab; -fx-font-size: 12px; }
+
+.page    { -fx-background-color: -canvas; }
+.section { -fx-background-color: -section; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24; }
+.card    { -fx-background-color: -card; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24;
+           -fx-effect: dropshadow(gaussian, rgba(10, 6, 4, 0.55), 20, 0, 0, 4); }
+.inset   { -fx-background-color: -canvas; -fx-background-radius: 16; }
+.divider { -fx-background-color: -line; -fx-min-height: 1; -fx-pref-height: 1; -fx-max-height: 1; }
+
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+.scroll-pane { -fx-padding: 0; }
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: -edge; -fx-background-radius: 8; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-opacity: 0; }
+
+.top-bar { -fx-background-color: -section; -fx-border-color: transparent transparent -line transparent; -fx-padding: 12 24 12 24; }
+.nav-bar { -fx-background-color: -canvas; -fx-padding: 10 0 14 0; }
+.nav-pill { -fx-background-color: -section; -fx-background-radius: 999; -fx-border-color: -line; -fx-border-radius: 999; -fx-padding: 6; }
+.nav-button { -fx-background-color: transparent; -fx-background-radius: 999; -fx-text-fill: -oat; -fx-font-weight: 600; -fx-padding: 10 26 10 26; -fx-cursor: hand; }
+.nav-button:hover { -fx-background-color: rgba(247, 217, 196, 0.08); }
+.nav-button.active { -fx-background-color: -peach; -fx-text-fill: -espresso; }
+
+.button { -fx-cursor: hand; -fx-font-weight: 600; }
+.btn-primary { -fx-background-color: -peach; -fx-text-fill: -espresso; -fx-background-radius: 999; -fx-font-weight: 700; -fx-padding: 12 24 12 24; }
+.btn-primary:hover { -fx-background-color: #fbe6d6; -fx-effect: dropshadow(gaussian, rgba(247, 217, 196, 0.25), 20, 0, 0, 6); }
+.btn-primary:disabled { -fx-opacity: 0.4; }
+.btn-ghost { -fx-background-color: transparent; -fx-text-fill: -peach; -fx-background-radius: 999; -fx-border-color: rgba(247, 217, 196, 0.35); -fx-border-radius: 999; -fx-border-width: 1.5; -fx-padding: 10 20 10 20; }
+.btn-ghost:hover { -fx-background-color: rgba(247, 217, 196, 0.1); }
+.btn-danger { -fx-background-color: rgba(212, 106, 85, 0.15); -fx-text-fill: -cream; -fx-background-radius: 999; -fx-border-color: -terracotta; -fx-border-radius: 999; -fx-padding: 10 20 10 20; }
+.btn-danger:hover { -fx-background-color: rgba(212, 106, 85, 0.3); }
+.btn-danger-solid { -fx-background-color: #d9342b; -fx-text-fill: white; -fx-background-radius: 999; -fx-font-weight: 700; -fx-padding: 12 24 12 24; }
+.btn-danger-solid:hover { -fx-background-color: #e5473e; }
+.btn-icon { -fx-background-color: -raised; -fx-text-fill: -peach; -fx-background-radius: 999; -fx-min-width: 32; -fx-min-height: 32; -fx-pref-width: 32; -fx-pref-height: 32; -fx-padding: 0; -fx-font-size: 15px; }
+.btn-icon:hover { -fx-background-color: -edge; }
+
+.chip { -fx-background-color: -raised; -fx-text-fill: -oat; -fx-background-radius: 999; -fx-padding: 8 18 8 18; -fx-font-weight: 600; }
+.chip:hover { -fx-background-color: -edge; }
+.chip:selected, .chip.active { -fx-background-color: -peach; -fx-text-fill: -espresso; }
+
+.badge { -fx-background-color: -raised; -fx-text-fill: -oat; -fx-background-radius: 999; -fx-padding: 4 10 4 10; -fx-font-size: 11px; -fx-font-weight: 700; }
+.badge-peach { -fx-background-color: -peach; -fx-text-fill: -espresso; }
+.badge-sage { -fx-background-color: rgba(143, 169, 143, 0.18); -fx-text-fill: -sage; }
+.badge-amber { -fx-background-color: rgba(224, 163, 92, 0.18); -fx-text-fill: -amber; }
+.badge-danger { -fx-background-color: rgba(212, 106, 85, 0.18); -fx-text-fill: -terracotta; }
+
+.text-field, .password-field, .text-area, .combo-box {
+    -fx-background-color: -canvas; -fx-background-radius: 999; -fx-border-color: -edge; -fx-border-radius: 999;
+    -fx-text-fill: -cream; -fx-prompt-text-fill: -muted; -fx-padding: 10 16 10 16; -fx-highlight-fill: -tan; -fx-highlight-text-fill: -espresso;
+}
+.text-field:focused, .password-field:focused, .text-area:focused, .combo-box:focused { -fx-border-color: -tan; }
+.text-field.invalid { -fx-border-color: -terracotta; }
+.text-area { -fx-background-radius: 20; -fx-border-radius: 20; -fx-padding: 6; }
+.text-area .content { -fx-background-color: transparent; }
+.combo-box { -fx-padding: 4 8 4 8; }
+.combo-box .list-cell { -fx-text-fill: -cream; -fx-background-color: transparent; }
+.combo-box .arrow { -fx-background-color: -peach; }
+.combo-box .arrow-button { -fx-background-color: transparent; }
+.combo-box-popup .list-view { -fx-background-color: -card; -fx-background-radius: 12; }
+.combo-box-popup .list-cell { -fx-background-color: -card; -fx-text-fill: -cream; -fx-padding: 8 14 8 14; }
+.combo-box-popup .list-cell:hover, .combo-box-popup .list-cell:selected { -fx-background-color: -raised; }
+.field-label { -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: -oat; }
+
+.check-box { -fx-text-fill: -oat; }
+.check-box .box { -fx-background-color: -canvas; -fx-border-color: -edge; -fx-border-radius: 6; -fx-background-radius: 6; }
+.check-box:selected .box { -fx-background-color: -peach; -fx-border-color: -peach; }
+.check-box:selected .mark { -fx-background-color: -espresso; }
+
+.switch { -fx-background-color: -edge; -fx-background-radius: 999; -fx-min-width: 52; -fx-pref-width: 52; -fx-max-width: 52; -fx-min-height: 28; -fx-pref-height: 28; -fx-padding: 0 4 0 4; -fx-alignment: center-left; }
+.switch:selected { -fx-background-color: -peach; -fx-alignment: center-right; }
+.switch .knob { -fx-fill: -muted; }
+.switch:selected .knob { -fx-fill: -espresso; }
+
+.product-card { -fx-background-color: -card; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24; -fx-padding: 12; }
+.product-card:hover { -fx-border-color: -tan; }
+.product-card.unavailable { -fx-opacity: 0.45; }
+
+.table-header { -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: -muted; }
+.table-row { -fx-background-color: transparent; -fx-background-radius: 16; -fx-padding: 10 12 10 12; }
+.table-row:hover { -fx-background-color: rgba(247, 217, 196, 0.05); }
+.list-row { -fx-background-color: -raised; -fx-background-radius: 18; -fx-padding: 12 16 12 16; }
+.list-row:hover { -fx-background-color: -edge; }
+.list-row.active { -fx-background-color: -edge; -fx-border-color: -tan; -fx-border-radius: 18; }
+
+.dim { -fx-background-color: rgba(10, 6, 4, 0.7); }
+.modal { -fx-background-color: -card; -fx-background-radius: 28; -fx-border-color: -line; -fx-border-radius: 28; -fx-padding: 28;
+         -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 40, 0, 0, 12); }
+.modal-icon { -fx-background-color: -raised; -fx-background-radius: 999; -fx-min-width: 56; -fx-min-height: 56; -fx-max-width: 56; -fx-max-height: 56; -fx-font-size: 22px; -fx-alignment: center; -fx-text-fill: -peach; }
+.modal-icon.danger { -fx-background-color: rgba(212, 106, 85, 0.18); -fx-text-fill: -terracotta; -fx-border-color: -terracotta; -fx-border-radius: 999; }
+.warning-box { -fx-background-color: rgba(212, 106, 85, 0.12); -fx-background-radius: 16; -fx-border-color: rgba(212, 106, 85, 0.5); -fx-border-radius: 16; -fx-padding: 12 16 12 16; }
+.change-box { -fx-background-color: -raised; -fx-background-radius: 20; -fx-border-color: -tan; -fx-border-radius: 20; -fx-padding: 16; }
+
+.icon { -fx-fill: -peach; }
+.nav-button .icon { -fx-fill: -oat; }
+.nav-button.active .icon, .btn-primary .icon, .chip:selected .icon, .chip.active .icon, .badge-peach .icon { -fx-fill: -espresso; }
+.btn-danger .icon, .btn-danger-solid .icon { -fx-fill: -cream; }
+.chip .icon { -fx-fill: -oat; }
+.muted .icon { -fx-fill: -muted; }
+.stat-icon { -fx-background-color: -raised; -fx-background-radius: 999; -fx-min-width: 44; -fx-min-height: 44; -fx-max-width: 44; -fx-max-height: 44; -fx-alignment: center; }
+.stat-icon.sage .icon { -fx-fill: -sage; }
+.stat-icon.danger .icon { -fx-fill: -terracotta; }
+.stat-icon.amber .icon { -fx-fill: -amber; }
+.modal-icon .icon { -fx-fill: -peach; }
+.modal-icon.danger .icon { -fx-fill: -terracotta; }
+
+.product-art { -fx-background-color: -raised; -fx-background-radius: 16; }
+.product-art .icon { -fx-fill: -tan; -fx-opacity: 0.7; }
+.empty-art .icon { -fx-fill: -edge; }
+
+.eye-toggle { -fx-background-color: transparent; -fx-padding: 4; -fx-cursor: hand; }
+.eye-toggle:hover .icon { -fx-fill: -cream; }
+.eye-toggle .icon { -fx-fill: -muted; }
+
+.key, .key-alt { -fx-background-color: -raised; -fx-background-radius: 18; -fx-font-size: 22px; -fx-font-weight: 700; -fx-text-fill: -cream; }
+.key:hover, .key-alt:hover { -fx-background-color: -edge; }
+.key:pressed, .key-alt:pressed { -fx-background-color: -tan; -fx-text-fill: -espresso; }
+.key-alt { -fx-text-fill: -peach; -fx-font-size: 16px; }

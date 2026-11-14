@@ -1,0 +1,11 @@
+COF-001,Americano,COFFEE,120.00,48,10,true,Double espresso shot over hot water.,americano.jpg
+COF-002,Latte,COFFEE,150.00,49,10,true,Espresso with steamed milk and light foam.,latte.jpg
+COF-003,Cappuccino,COFFEE,150.00,43,10,true,"Espresso, steamed milk and thick milk foam.",cappuccino.jpg
+COF-004,Espresso,COFFEE,100.00,38,10,true,Single-origin double ristretto.,espresso.jpg
+NCF-001,Green Tea,NON_COFFEE,110.00,40,8,true,Brewed Japanese green tea.,green-tea.jpg
+NCF-002,Milk Tea,NON_COFFEE,130.00,40,8,true,Black tea with milk and brown sugar.,milk-tea.jpg
+NCF-003,Lemon Tea,NON_COFFEE,110.00,39,8,true,Iced black tea with fresh lemon.,lemon-tea.jpg
+PAS-001,Croissant,PASTRIES,95.00,19,5,true,"Flaky butter croissant, served warm.",croissant.jpg
+PAS-002,Muffin,PASTRIES,85.00,19,5,true,Blueberry muffin with crumble top.,muffin.jpg
+PAS-003,Cookie,PASTRIES,60.00,30,5,true,Chewy chocolate chip cookie.,cookie.jpg
+WAW-001,elijah,MEALS,999,0,0,true,masarap maasim,

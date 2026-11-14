@@ -1,0 +1,12 @@
+americano.jpg=Americano
+latte.jpg=Latte
+cappuccino.jpg=Cappuccino
+espresso.jpg=Espresso
+green-tea.jpg=Green Tea
+milk-tea.jpg=Milk Tea
+lemon-tea.jpg=Iced Lemon Tea
+croissant.jpg=Croissant
+muffin.jpg=Blueberry Muffin
+cookie.jpg=Chocolate Chip Cookie
+cheesecake.jpg=Cheesecake
+sandwich.jpg=Grilled Sandwich
