@@ -17,10 +17,13 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.Region;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -44,25 +47,30 @@ public class MenuScreen extends Main.POSCAFE.Screen{
         BorderPane layout = (BorderPane) root;
 
         searchField = new TextField();
-        searchField.setPromptText("Search menu or SKU...");
-        searchField.setPrefWidth(240);
+        searchField.setPromptText("Search or scan SKU, Enter to add");
+        searchField.setPrefWidth(260);
         searchField.setMinWidth(180);
         searchField.textProperty().addListener((obs, old, now) -> refresh());
+        searchField.setOnAction(e -> addTopResult());
 
         ToggleGroup group = new ToggleGroup();
-        FlowPane tabs = new FlowPane(8, 8);
-        HBox.setHgrow(tabs, Priority.ALWAYS);
-        tabs.getChildren().add(makeTab("storefront", "All Items", null, group));
-        for (Category category : Category.values()){
-            tabs.getChildren().add(makeTab(category.getIcon(), category.getLabel(), category, group));
+        List<ToggleButton> tabs = new ArrayList<>();
+        tabs.add(makeTab("storefront", "All Items", null, group));
+        for (Category category : app.getInventory().getCategories().all()){
+            tabs.add(makeTab(category.getIcon(), category.getLabel(), category, group));
         }
-        ((ToggleButton) tabs.getChildren().get(0)).setSelected(true);
+        tabs.get(0).setSelected(true);
 
         group.selectedToggleProperty().addListener((obs, old, now) -> {
             if (now == null && old != null) old.setSelected(true);
         });
 
-        HBox topBar = UI.row(12, tabs, searchField);
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(searchField, javafx.scene.layout.Priority.ALWAYS);
+        HBox searchRow = UI.row(12, searchField);
+        Label stockAlert = makeStockAlert();
+        if (stockAlert != null) searchRow.getChildren().add(stockAlert);
+        VBox topBar = new VBox(12, searchRow, UI.chipStrip(tabs));
         topBar.setPadding(new Insets(20, SIDE, 12, SIDE));
 
         grid = new FlowPane(GAP, GAP);
@@ -79,6 +87,46 @@ public class MenuScreen extends Main.POSCAFE.Screen{
         layout.setTop(topBar);
         layout.setCenter(scroll);
         refresh();
+    }
+
+    /** Enter in the search box adds the exact SKU match (barcode scanners type the SKU + Enter), else the first card. */
+    private void addTopResult(){
+        String query = searchField.getText().trim();
+        if (query.isEmpty()) return;
+        Product pick = null;
+        for (Product p : app.getInventory().search(selectedCategory, query)){
+            if (!p.isAvailable() || !p.isSellable()) continue;
+            if (p.getSku().equalsIgnoreCase(query)) {
+                pick = p;
+                break;
+            }
+            if (pick == null) pick = p;
+        }
+        if (pick == null) return;
+        checkout.addProduct(pick);
+        searchField.clear();
+        searchField.requestFocus();
+    }
+
+    /** Amber badge listing items on the POS that are low or sold out; null when all are fine. */
+    private Label makeStockAlert(){
+        List<String> names = new ArrayList<>();
+        int soldOut = 0;
+        for (Product p : app.getInventory().all()){
+            if (!p.isAvailable() || !(p.isSoldOut() || p.isLowStock())) continue;
+            names.add(p.getName() + (p.isSoldOut() ? " (sold out)" : " (" + p.getStock() + " left)"));
+            if (p.isSoldOut()) soldOut++;
+        }
+        if (names.isEmpty()) return null;
+        int low = names.size() - soldOut;
+        String text = (low > 0 ? low + " low" : "") + (low > 0 && soldOut > 0 ? " • " : "") + (soldOut > 0 ? soldOut + " sold out" : "");
+        Label badge = UI.iconBadge("warning", 14, "badge", "badge-amber");
+        badge.setText(text);
+        badge.setGraphicTextGap(6);
+        badge.setMinWidth(Region.USE_PREF_SIZE);
+        badge.setTooltip(new Tooltip(String.join("\n", names)));
+        badge.setAccessibleText("Stock alert: " + String.join(", ", names));
+        return badge;
     }
 
     private ToggleButton makeTab(String icon, String text, Category category, ToggleGroup group){

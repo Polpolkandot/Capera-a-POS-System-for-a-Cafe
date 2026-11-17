@@ -12,11 +12,13 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.print.PageLayout;
@@ -35,12 +37,13 @@ import javafx.scene.transform.Scale;
 public class HistoryScreen extends Main.POSCAFE.Screen{
     @Override
     public String getTitle(){
-        return "Order History";
+        return admin ? "Order History" : "Sales";
     }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a");
     private OrderStore orders;
-    private LocalDate today = LocalDate.now();
+    private final LocalDate today;
+    private final boolean admin;
     private Order selected;
 
     private TextField searchField;
@@ -48,13 +51,22 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
     private VBox detail;
 
     public HistoryScreen(POSCAFE app){
+        this(app, LocalDate.now());
+    }
+
+    /** Admins can look at any day; staff always see today. ("today" below means the day being shown.) */
+    public HistoryScreen(POSCAFE app, LocalDate day){
         super(app);
         orders = app.getOrders();
+        admin = app.getCurrentUser().isAdmin();
+        today = admin && day != null ? day : LocalDate.now();
+        boolean isToday = today.equals(LocalDate.now());
 
-        VBox titleBox = new VBox(4,
-            UI.label("STORE REGISTER LOG", "eyebrow"),
-            UI.label("Order History", "display"),
-            UI.label("Today's transactions and cash reconciliation", "muted"));
+        VBox titleBox = admin
+            ? new VBox(4, UI.label("STORE REGISTER LOG", "eyebrow"), UI.label("Order History", "display"),
+                UI.label("Any day's orders: reprint or void", "muted"))
+            : new VBox(4, UI.label("YOUR REGISTER", "eyebrow"), UI.label("Sales", "display"),
+                UI.label("Today's sales and the cash in the drawer", "muted"));
 
         searchField = new TextField();
         searchField.setPromptText("Search order ID or cashier...");
@@ -62,22 +74,38 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         searchField.setMinWidth(160);
         searchField.textProperty().addListener((obs, old, now) -> refreshList());
 
-        Label dateLabel = UI.label("Today • " + today.format(DateTimeFormatter.ofPattern("MMM d, yyyy")), "badge");
-        Button refreshButton = UI.button("refresh", "Refresh", "btn-ghost", app::showHistoryScreen);
-        HBox titleBar = UI.row(10, titleBox, UI.spacer(), searchField, dateLabel, refreshButton);
+        javafx.scene.Node dateControl;
+        if (admin) {
+            javafx.scene.control.DatePicker picker = new javafx.scene.control.DatePicker(today);
+            picker.setEditable(false);
+            picker.setPrefWidth(170);
+            picker.setDayCellFactory(p -> new javafx.scene.control.DateCell() {
+                @Override
+                public void updateItem(LocalDate date, boolean empty){
+                    super.updateItem(date, empty);
+                    setDisable(empty || date.isAfter(LocalDate.now()));
+                }
+            });
+            picker.setOnAction(e -> app.showHistoryScreen(picker.getValue()));
+            dateControl = picker;
+        } else {
+            dateControl = UI.label("Today \u2022 " + today.format(DateTimeFormatter.ofPattern("MMM d, yyyy")), "badge");
+        }
+        Button refreshButton = UI.button("refresh", "Refresh", "btn-ghost", () -> app.showHistoryScreen(today));
+        HBox titleBar = UI.row(10, titleBox, UI.spacer(), searchField, dateControl, refreshButton);
 
         int totalOrders = orders.onDate(today, "").size();
         int completed = orders.completedCount(today);
         double fulfilled = totalOrders == 0 ? 0 : (double) completed / totalOrders;
         HBox statsRow = new HBox(16,
-            makeStatCard("sell", "TODAY'S GROSS SALES", Order.peso(orders.grossSales(today)), UI.label("Completed orders, after discounts", "muted", "small"), "peach"),
-            makeStatCard("receipt_long", "TOTAL ORDERS", completed + (completed == 1 ? " Order" : " Orders"), UI.row(8, makeProgressBar(fulfilled), UI.label(Math.round(fulfilled * 100) + "%", "muted", "small")), ""),
-            makeStatCard("payments", "AVG TICKET VALUE", Order.peso(orders.averageTicket(today)), UI.label("Gross sales / completed orders", "muted", "small"), ""),
+            makeStatCard("sell", isToday ? "SALES TODAY" : "SALES", Order.peso(orders.grossSales(today)), UI.label("Completed orders, after discounts", "muted", "small"), "peach"),
+            makeStatCard("receipt_long", "ORDERS", completed + (completed == 1 ? " Order" : " Orders"), UI.row(8, makeProgressBar(fulfilled), UI.label(Math.round(fulfilled * 100) + "%", "muted", "small")), ""),
+            makeStatCard("payments", "AVG TICKET", Order.peso(orders.averageTicket(today)), UI.label("Sales / completed orders", "muted", "small"), ""),
             makeStatCard("block", "VOIDED", orders.voidedCount(today) + "  (" + Order.peso(orders.voidedAmount(today)) + ")", UI.label("Voided orders are restocked", "muted", "small"), "danger"));
 
         orderList = new VBox(8);
         VBox listPanel = new VBox(14,
-            UI.row(8, UI.label("Transactions Log", "headline"), UI.spacer(), UI.label(totalOrders + " today", "badge")),
+            UI.row(8, UI.label("Transactions Log", "headline"), UI.spacer(), UI.label(totalOrders + (isToday ? " today" : " on " + today.format(DateTimeFormatter.ofPattern("MMM d"))), "badge")),
             orderList);
         listPanel.getStyleClass().add("section");
         listPanel.setPadding(new Insets(20));
@@ -88,6 +116,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         detail.setPadding(new Insets(22));
 
         VBox rightColumn = new VBox(16, detail, buildDrawerAudit());
+        if (admin && !isToday) rightColumn.getChildren().remove(1); // the drawer card is about the live shift only
         rightColumn.setMinWidth(340);
         rightColumn.setPrefWidth(380);
         rightColumn.setMaxWidth(380);
@@ -107,17 +136,115 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
     }
 
     private VBox buildDrawerAudit(){
-        VBox box = new VBox(10,
-            UI.label("CASH DRAWER AUDIT", "eyebrow"),
-            UI.pair("Opening float", Order.peso(OrderStore.OPENING_FLOAT), "oat"),
-            UI.pair("Cash sales today", "+" + Order.peso(orders.grossSales(today)), "oat"),
-            UI.pair("SC/PWD discounts given", Order.peso(orders.discountTotal(today)), "muted", "small"),
-            UI.divider(),
-            UI.pair("Expected in drawer", Order.peso(orders.expectedDrawer(today)), "title", "peach"),
-            wrapped("Count the drawer at closing. It should match this amount. Voided orders are not counted.", "muted", "small"));
+        ShiftStore shifts = app.getShifts();
+        Shift shift = shifts.current();
+        VBox box = new VBox(10, UI.label("CASH DRAWER • CURRENT SHIFT", "eyebrow"));
         box.getStyleClass().add("section");
         box.setPadding(new Insets(20));
+
+        if (shift == null) {
+            box.getChildren().add(wrapped("No shift is open. A new shift starts when someone opens the POS.", "muted"));
+            Shift last = shifts.latest();
+            if (last != null) {
+                box.getChildren().addAll(UI.divider(),
+                    UI.label("Last shift: " + last.getId() + " • closed " + last.getClosedAt().format(Order.DISPLAY_TIME) + " by " + last.getClosedBy(), "muted", "small"),
+                    varianceRow(last.getVariance()));
+                Button reprint = UI.button("print", "Reprint Shift Report", "btn-ghost", () -> ReceiptPrinter.previewShift(app, last, shifts.orders(last)));
+                reprint.setMaxWidth(Double.MAX_VALUE);
+                box.getChildren().add(reprint);
+            }
+            return box;
+        }
+
+        List<Order> shiftOrders = shifts.orders(shift);
+        box.getChildren().addAll(
+            UI.label(shift.getId() + " • opened " + shift.getOpenedAt().format(TIME) + " by " + shift.getOpenedBy(), "muted", "small"),
+            UI.pair("Opening float", Order.peso(shift.getOpeningFloat()), "oat"),
+            UI.pair("Cash sales this shift", "+" + Order.peso(OrderStore.sales(shiftOrders)), "oat"),
+            UI.pair("SC/PWD discounts given", Order.peso(OrderStore.discounts(shiftOrders)), "muted", "small"),
+            UI.divider(),
+            UI.pair("Expected in drawer", Order.peso(shifts.expectedCash(shift)), "title", "peach"),
+            wrapped("Voided orders are not counted. Close the shift at the end of the day and count the cash.", "muted", "small"));
+        if (admin) {
+            box.getChildren().add(wrapped("Staff close the shift and count the drawer from their Sales screen.", "muted", "small"));
+            return box;
+        }
+        Button close = UI.button("schedule", "Close Shift", "btn-primary", this::closeShift);
+        close.setMaxWidth(Double.MAX_VALUE);
+        box.getChildren().add(close);
         return box;
+    }
+
+    private static HBox varianceRow(BigDecimal variance){
+        String text = variance.signum() == 0 ? "Balanced" : (variance.signum() > 0 ? "Over " : "Short ") + Order.peso(variance.abs());
+        return UI.pair("Drawer count", text, "body-bold", variance.signum() == 0 ? "sage" : variance.signum() > 0 ? "amber" : "danger");
+    }
+
+    private void closeShift(){
+        ShiftStore shifts = app.getShifts();
+        Shift shift = shifts.current();
+        if (shift == null) return;
+        List<Order> shiftOrders = shifts.orders(shift);
+        BigDecimal expected = shifts.expectedCash(shift);
+        int voided = 0;
+        for (Order o : shiftOrders){
+            if (o.isVoided()) voided++;
+        }
+
+        VBox body = new VBox(18);
+        Modal modal = new Modal(app, body, 480);
+
+        VBox summary = new VBox(8,
+            UI.pair("Orders", (shiftOrders.size() - voided) + " completed • " + voided + " voided", "oat"),
+            UI.pair("Opening float", Order.peso(shift.getOpeningFloat()), "oat"),
+            UI.pair("Cash sales", "+" + Order.peso(OrderStore.sales(shiftOrders)), "oat"),
+            UI.divider(),
+            UI.pair("Expected in drawer", Order.peso(expected), "title", "peach"));
+        summary.getStyleClass().add("inset");
+        summary.setPadding(new Insets(16));
+
+        TextField counted = new TextField();
+        counted.setPromptText("0.00");
+        counted.setStyle("-fx-font-size: 20px; -fx-font-weight: 700;");
+        VBox varianceHolder = new VBox();
+        Label error = UI.label("", "error-text");
+        Runnable update = () -> {
+            BigDecimal value = parseAmount(counted.getText());
+            varianceHolder.getChildren().setAll(value == null ? UI.pair("Drawer count", "—", "muted") : varianceRow(value.subtract(expected)));
+        };
+        counted.textProperty().addListener((obs, old, now) -> update.run());
+        update.run();
+
+        Button cancel = UI.button("Cancel", "btn-ghost", () -> modal.close(false));
+        Button confirm = UI.button("check_circle", "Close Shift", "btn-primary", () -> {
+            BigDecimal value = parseAmount(counted.getText());
+            if (value == null || value.signum() < 0) {
+                error.setText("⚠  Enter the cash you counted, e.g. 6250 or 6250.50.");
+                return;
+            }
+            modal.close(true);
+        });
+        confirm.setDefaultButton(true);
+
+        body.getChildren().addAll(
+            Modal.header("schedule", "Close Shift", "Count every peso in the drawer, then enter the total.", false),
+            summary, UI.field("Counted cash (₱)", counted), varianceHolder, error, Modal.buttons(cancel, confirm));
+        javafx.application.Platform.runLater(counted::requestFocus);
+        if (!modal.showAndWait()) return;
+
+        Shift closed = shifts.close(app.getCurrentUser().getUsername(), parseAmount(counted.getText()));
+        ReceiptPrinter.previewShift(app, closed, shifts.orders(closed));
+        app.showHistoryScreen();
+    }
+
+    public static BigDecimal parseAmount(String text){
+        String clean = text == null ? "" : text.trim().replace(",", "").replace("₱", "");
+        if (clean.isEmpty()) return null;
+        try {
+            return new BigDecimal(clean);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private void refreshList(){
@@ -126,7 +253,10 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             orderList.getChildren().add(makeOrderRow(o));
         }
         if (orderList.getChildren().isEmpty()) {
-            orderList.getChildren().add(UI.label("No orders yet today.", "muted"));
+            boolean searching = !searchField.getText().isBlank();
+            String when = today.equals(LocalDate.now()) ? "today" : "on this day";
+            orderList.getChildren().add(UI.label(searching ? "No orders " + when + " match \"" + searchField.getText().trim() + "\"." : "No orders " + when + ".", "muted"));
+            if (admin) orderList.getChildren().add(UI.button("bar_chart", "See sales trends in Reports", "btn-ghost", app::showReportsScreen));
         }
     }
 
@@ -173,7 +303,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             UI.label(order.getType() + " • Cashier: " + order.getCashier() + " • " + order.getTimestamp().format(Order.DISPLAY_TIME), "muted", "small"),
             UI.divider());
         for (OrderLine line : order.getLines()){
-            detail.getChildren().add(UI.pair(line.getQuantity() + "× " + line.getName(), Order.peso(line.getLineTotal()), "oat"));
+            detail.getChildren().add(UI.pair(line.getQuantity() + "× " + line.getDisplayName(), Order.peso(line.getLineTotal()), "oat"));
         }
         detail.getChildren().addAll(UI.divider(), UI.pair("Subtotal", Order.peso(order.getSubtotal()), "oat"));
         if (order.isScPwd()) {
@@ -211,7 +341,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             UI.label("Cashier: " + order.getCashier() + " • " + order.getTimestamp().format(Order.DISPLAY_TIME), "muted", "small"),
             UI.divider());
         for (OrderLine line : order.getLines()){
-            card.getChildren().add(UI.pair(line.getQuantity() + "× " + line.getName(), Order.peso(line.getLineTotal()), "oat"));
+            card.getChildren().add(UI.pair(line.getQuantity() + "× " + line.getDisplayName(), Order.peso(line.getLineTotal()), "oat"));
         }
         card.getChildren().addAll(UI.divider(), UI.pair("Total", Order.peso(order.getTotal()), "headline"));
         card.getStyleClass().add("inset");
@@ -228,7 +358,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
 
         if (!modal.showAndWait()) return;
         orders.voidOrder(order);
-        app.showHistoryScreen();
+        app.showHistoryScreen(today);
     }
 
     private VBox makeStatCard(String icon, String title, String number, javafx.scene.Node bottom, String tone){
@@ -273,12 +403,27 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         private final String name;
         private final BigDecimal unitPrice;
         private final int quantity;
+        private final String options;
 
         public OrderLine(String sku, String name, BigDecimal unitPrice, int quantity){
+            this(sku, name, unitPrice, quantity, "");
+        }
+
+        /** unitPrice already includes the price of the chosen options. */
+        public OrderLine(String sku, String name, BigDecimal unitPrice, int quantity, String options){
             this.sku = sku;
             this.name = name;
             this.unitPrice = unitPrice;
             this.quantity = quantity;
+            this.options = options == null ? "" : options;
+        }
+
+        public String getOptions(){
+            return options;
+        }
+
+        public String getDisplayName(){
+            return options.isEmpty() ? name : name + " (" + options + ")";
         }
 
         @Override
@@ -308,17 +453,26 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         private static final String FONT = "-fx-font-family: 'Monospaced'; -fx-text-fill: black;";
 
         public static void preview(POSCAFE app, Order order){
+            preview(app, "Receipt Preview", "#" + order.getId(), "Cash sale slip", () -> buildReceipt(order, app.getSettings().getBusinessName()));
+        }
+
+        public static void previewShift(POSCAFE app, Shift shift, List<Order> orders){
+            preview(app, "Shift Report", shift.getId(), "End-of-shift cash count", () -> buildShiftReport(shift, orders, app.getSettings().getBusinessName()));
+        }
+
+        // Takes a builder because a node can only sit in one scene: one copy for the preview, one for the printer.
+        private static void preview(POSCAFE app, String title, String badge, String subtitle, Supplier<VBox> builder){
             VBox body = new VBox(18);
             Modal modal = new Modal(app, body, 460);
 
             Button closeX = UI.button("", "btn-icon", () -> modal.close(false));
             closeX.setGraphic(UI.icon("close", 16));
             closeX.setAccessibleText("Close");
-            VBox titles = new VBox(2, UI.row(8, UI.label("Receipt Preview", "headline"), UI.label("#" + order.getId(), "badge")),
-                UI.label("Cash sale slip", "muted", "small"));
+            VBox titles = new VBox(2, UI.row(8, UI.label(title, "headline"), UI.label(badge, "badge")),
+                UI.label(subtitle, "muted", "small"));
             HBox header = UI.row(12, titles, UI.spacer(), closeX);
 
-            VBox paper = buildReceipt(order);
+            VBox paper = builder.get();
             HBox paperHolder = new HBox(paper);
             paperHolder.setAlignment(Pos.TOP_CENTER);
             paperHolder.setPadding(new Insets(16));
@@ -327,8 +481,8 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             scroll.setPrefViewportHeight(420);
             scroll.getStyleClass().add("inset");
 
-            Button print = UI.button("print", "Print Receipt", "btn-primary", () -> {
-                if (print(order, app)) modal.close(true);
+            Button print = UI.button("print", "Print", "btn-primary", () -> {
+                if (print(builder.get(), app)) modal.close(true);
             });
             print.setDefaultButton(true);
             Button close = UI.button("Close", "btn-ghost", () -> modal.close(false));
@@ -337,6 +491,10 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         }
 
         public static boolean print(Order order, POSCAFE app){
+            return print(buildReceipt(order, app.getSettings().getBusinessName()), app);
+        }
+
+        private static boolean print(VBox receipt, POSCAFE app){
             PrinterJob job = PrinterJob.createPrinterJob();
             if (job == null) {
                 Modal.error(app, "No printer found", "Install or connect a printer and try again.");
@@ -347,7 +505,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
                 return false;
             }
 
-            VBox receipt = buildReceipt(order);
             PageLayout page = job.getJobSettings().getPageLayout();
             receipt.applyCss();
             receipt.layout();
@@ -360,16 +517,53 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             return printed;
         }
 
-        public static VBox buildReceipt(Order order){
+        public static VBox buildShiftReport(Shift shift, List<Order> orders, String businessName){
+            int voided = 0;
+            for (Order o : orders){
+                if (o.isVoided()) voided++;
+            }
+            BigDecimal variance = shift.getVariance();
+            String varianceText = variance.signum() == 0 ? "BALANCED" : (variance.signum() > 0 ? "OVER " : "SHORT ") + Order.peso(variance.abs());
+            VBox receipt = paper();
+            receipt.getChildren().addAll(
+                centered(businessName, "-fx-font-size: 16px; -fx-font-weight: bold;"),
+                centered("SHIFT REPORT", "-fx-font-size: 12px; -fx-font-weight: bold;"),
+                divider(),
+                row("Shift", shift.getId(), false),
+                row("Opened", shift.getOpenedAt().format(Order.DISPLAY_TIME), false),
+                row("Opened by", shift.getOpenedBy(), false),
+                row("Closed", shift.getClosedAt().format(Order.DISPLAY_TIME), false),
+                row("Closed by", shift.getClosedBy(), false),
+                divider(),
+                row("Completed orders", String.valueOf(orders.size() - voided), false),
+                row("Voided orders", String.valueOf(voided), false),
+                row("SC/PWD discounts", Order.peso(OrderStore.discounts(orders)), false),
+                row("Net sales", Order.peso(OrderStore.sales(orders)), false),
+                divider(),
+                row("Opening float", Order.peso(shift.getOpeningFloat()), false),
+                row("Expected cash", Order.peso(shift.getExpectedCash()), false),
+                row("Counted cash", Order.peso(shift.getCountedCash()), false),
+                row("Variance", varianceText, true),
+                divider(),
+                text("Signature: _____________________", ""));
+            return receipt;
+        }
+
+        private static VBox paper(){
             VBox receipt = new VBox(3);
             receipt.setPadding(new Insets(8));
             receipt.setPrefWidth(RECEIPT_WIDTH);
             receipt.setMaxWidth(RECEIPT_WIDTH);
             receipt.setStyle("-fx-background-color: white;");
+            return receipt;
+        }
+
+        public static VBox buildReceipt(Order order, String businessName){
+            VBox receipt = paper();
 
             receipt.getChildren().addAll(
-                centered("CaPera", "-fx-font-size: 16px; -fx-font-weight: bold;"),
-                centered("Cafe Point-of-Sale System", "-fx-font-size: 10px;"),
+                centered(businessName, "-fx-font-size: 16px; -fx-font-weight: bold;"),
+                centered("Customer Receipt", "-fx-font-size: 10px;"),
                 divider(),
                 row("Order", order.getId(), false),
                 row("Type", order.getType().toString(), false),
@@ -381,6 +575,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
 
             for (OrderLine line : order.getLines()){
                 receipt.getChildren().add(text(line.getName(), ""));
+                if (!line.getOptions().isEmpty()) receipt.getChildren().add(text("  + " + line.getOptions(), "-fx-font-size: 10px;"));
                 receipt.getChildren().add(row("  " + line.getQuantity() + " x " + Order.peso(line.getUnitPrice()), Order.peso(line.getLineTotal()), false));
             }
 
@@ -554,9 +749,115 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         }
     }
 
-    public static class OrderStore extends CsvStore<Order> {
+    public static class Shift {
+        private final String id;
+        private final String openedBy;
+        private final LocalDateTime openedAt;
+        private final BigDecimal openingFloat;
+        private String closedBy = "";
+        private LocalDateTime closedAt;
+        private BigDecimal countedCash;
+        private BigDecimal expectedCash;
 
-        public static final BigDecimal OPENING_FLOAT = new BigDecimal("5000.00");
+        public Shift(String id, String openedBy, LocalDateTime openedAt, BigDecimal openingFloat){
+            this.id = id;
+            this.openedBy = openedBy;
+            this.openedAt = openedAt;
+            this.openingFloat = openingFloat;
+        }
+
+        public boolean isOpen(){
+            return closedAt == null;
+        }
+
+        /** Positive = over, negative = short. Only meaningful once closed. */
+        public BigDecimal getVariance(){
+            return countedCash.subtract(expectedCash);
+        }
+
+        public String getId(){ return id; }
+        public String getOpenedBy(){ return openedBy; }
+        public LocalDateTime getOpenedAt(){ return openedAt; }
+        public BigDecimal getOpeningFloat(){ return openingFloat; }
+        public String getClosedBy(){ return closedBy; }
+        public LocalDateTime getClosedAt(){ return closedAt; }
+        public BigDecimal getCountedCash(){ return countedCash; }
+        public BigDecimal getExpectedCash(){ return expectedCash; }
+
+        private void close(String closedBy, LocalDateTime closedAt, BigDecimal countedCash, BigDecimal expectedCash){
+            this.closedBy = closedBy;
+            this.closedAt = closedAt;
+            this.countedCash = countedCash;
+            this.expectedCash = expectedCash;
+        }
+    }
+
+    public static class ShiftStore extends CsvStore<Shift> {
+        public static final BigDecimal DEFAULT_FLOAT = new BigDecimal("5000.00");
+
+        private final OrderStore orders;
+
+        public ShiftStore(Path dataDir, OrderStore orders){
+            super(dataDir.resolve("shifts.csv"));
+            this.orders = orders;
+            load();
+        }
+
+        @Override
+        protected Shift fromRow(String[] row){
+            Shift s = new Shift(row[0], row[1], LocalDateTime.parse(row[2]), new BigDecimal(row[3]));
+            if (row.length > 7 && !row[5].isEmpty()) {
+                s.close(row[4], LocalDateTime.parse(row[5]), new BigDecimal(row[6]), new BigDecimal(row[7]));
+            }
+            return s;
+        }
+
+        @Override
+        protected String[] toRow(Shift s){
+            return new String[]{s.getId(), s.getOpenedBy(), s.getOpenedAt().toString(), s.getOpeningFloat().toPlainString(),
+                s.getClosedBy(), s.isOpen() ? "" : s.getClosedAt().toString(),
+                s.isOpen() ? "" : s.getCountedCash().toPlainString(), s.isOpen() ? "" : s.getExpectedCash().toPlainString()};
+        }
+
+        public Shift current(){
+            Shift last = latest();
+            return last != null && last.isOpen() ? last : null;
+        }
+
+        public Shift latest(){
+            return items.isEmpty() ? null : items.get(items.size() - 1);
+        }
+
+        public Shift open(String user, BigDecimal openingFloat){
+            if (current() != null) throw new IllegalStateException("A shift is already open.");
+            if (openingFloat.signum() < 0) throw new IllegalArgumentException("Opening cash cannot be negative.");
+            Shift shift = new Shift(String.format("SHIFT-%04d", items.size() + 1), user, LocalDateTime.now().withNano(0), openingFloat.setScale(2, RoundingMode.HALF_UP));
+            items.add(shift);
+            save();
+            return shift;
+        }
+
+        public List<Order> orders(Shift shift){
+            return orders.between(shift.getOpenedAt(), shift.isOpen() ? LocalDateTime.now() : shift.getClosedAt());
+        }
+
+        public BigDecimal expectedCash(Shift shift){
+            if (!shift.isOpen()) return shift.getExpectedCash();
+            return shift.getOpeningFloat().add(OrderStore.sales(orders(shift)));
+        }
+
+        public Shift close(String user, BigDecimal countedCash){
+            Shift shift = current();
+            if (shift == null) throw new IllegalStateException("No shift is open.");
+            if (countedCash.signum() < 0) throw new IllegalArgumentException("Counted cash cannot be negative.");
+            BigDecimal expected = expectedCash(shift);
+            shift.close(user, LocalDateTime.now().withNano(0), countedCash.setScale(2, RoundingMode.HALF_UP), expected);
+            save();
+            return shift;
+        }
+    }
+
+    public static class OrderStore extends CsvStore<Order> {
 
         private final DataFile linesFile;
         private final InventoryStore inventory;
@@ -574,7 +875,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             linesById = new LinkedHashMap<>();
             for (String[] row : linesFile.readRows()){
                 linesById.computeIfAbsent(row[0], k -> new ArrayList<>())
-                    .add(new OrderLine(row[1], row[2], new BigDecimal(row[3]), Integer.parseInt(row[4])));
+                    .add(new OrderLine(row[1], row[2], new BigDecimal(row[3]), Integer.parseInt(row[4]), row.length > 5 ? row[5] : ""));
             }
             super.load();
         }
@@ -599,7 +900,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             List<String[]> lineRows = new ArrayList<>();
             for (Order o : items){
                 for (OrderLine line : o.getLines()){
-                    lineRows.add(new String[]{o.getId(), line.getSku(), line.getName(), line.getUnitPrice().toPlainString(), String.valueOf(line.getQuantity())});
+                    lineRows.add(new String[]{o.getId(), line.getSku(), line.getName(), line.getUnitPrice().toPlainString(), String.valueOf(line.getQuantity()), line.getOptions()});
                 }
             }
             linesFile.writeRows(lineRows);
@@ -657,16 +958,49 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             return total;
         }
 
-        public BigDecimal expectedDrawer(LocalDate date){
-            return OPENING_FLOAT.add(grossSales(date));
+        /** Orders placed between from and to (both inclusive), oldest first. */
+        public List<Order> between(LocalDateTime from, LocalDateTime to){
+            List<Order> result = new ArrayList<>();
+            for (Order o : items){
+                if (!o.getTimestamp().isBefore(from) && !o.getTimestamp().isAfter(to)) result.add(o);
+            }
+            return result;
         }
 
-        public BigDecimal discountTotal(LocalDate date){
-            BigDecimal total = BigDecimal.ZERO;
-            for (Order o : onDate(date, "")){
+        public List<Order> between(LocalDate from, LocalDate to){
+            return between(from.atStartOfDay(), to.atTime(LocalTime.MAX));
+        }
+
+        public static BigDecimal sales(List<Order> orders){
+            BigDecimal total = BigDecimal.ZERO.setScale(2);
+            for (Order o : orders){
+                if (!o.isVoided()) total = total.add(o.getTotal());
+            }
+            return total;
+        }
+
+        public static BigDecimal discounts(List<Order> orders){
+            BigDecimal total = BigDecimal.ZERO.setScale(2);
+            for (Order o : orders){
                 if (!o.isVoided()) total = total.add(o.getDiscount());
             }
             return total;
+        }
+
+        /** One row per order line, with a header, for spreadsheets. */
+        public static void exportTo(Path target, List<Order> orders){
+            List<String[]> rows = new ArrayList<>();
+            rows.add(new String[]{"Order ID", "Date", "Time", "Cashier", "Type", "Status", "SC/PWD", "SKU", "Item", "Options",
+                "Unit Price", "Qty", "Line Total", "Order Total"});
+            for (Order o : orders){
+                for (OrderLine line : o.getLines()){
+                    rows.add(new String[]{o.getId(), o.getTimestamp().toLocalDate().toString(), o.getTimestamp().toLocalTime().toString(),
+                        o.getCashier(), o.getType().toString(), o.getStatus().name(), String.valueOf(o.isScPwd()), line.getSku(), line.getName(),
+                        line.getOptions(), line.getUnitPrice().toPlainString(), String.valueOf(line.getQuantity()),
+                        line.getLineTotal().toPlainString(), o.getTotal().toPlainString()});
+                }
+            }
+            new DataFile(target).writeRows(rows);
         }
 
         public int completedCount(LocalDate date){

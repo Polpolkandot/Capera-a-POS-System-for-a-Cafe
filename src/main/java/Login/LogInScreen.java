@@ -7,12 +7,7 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.ArrayList;
 import java.util.Base64;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Set;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -27,7 +22,6 @@ import javafx.scene.layout.BackgroundRepeat;
 import javafx.scene.layout.BackgroundSize;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -40,16 +34,11 @@ public class LogInScreen extends Main.POSCAFE.Screen{
     public LogInScreen(POSCAFE app){
         super(app, new StackPane());
 
-        ImageView logoView = new ImageView(new Image("/logo.png"));
-        logoView.setFitWidth(64);
-        logoView.setFitHeight(64);
-        Rectangle logoClip = new Rectangle(64, 64);
-        logoClip.setArcWidth(64);
-        logoClip.setArcHeight(64);
-        logoView.setClip(logoClip);
+        ImageView logoView = app.logoView(64);
 
-        Label title = UI.label("Sign In to CaPera", "display");
-        Label subtitle = UI.label("Enter your staff credentials to unlock the register.", "muted");
+        Label title = UI.label("Sign-in to " + app.getSettings().getBusinessName(), "display");
+        title.setWrapText(true);
+        Label subtitle = UI.label("Staff open the register; admins manage the business.", "muted");
         VBox header = new VBox(10, logoView, title, subtitle);
         header.setAlignment(Pos.CENTER);
 
@@ -64,7 +53,7 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         errorLabel.setVisible(false);
         errorLabel.setManaged(false);
 
-        Button loginButton = new Button("Sign In  →");
+        Button loginButton = new Button("Sign In  \u2192");
         loginButton.getStyleClass().add("btn-primary");
         loginButton.setMaxWidth(Double.MAX_VALUE);
         loginButton.setOnAction(e -> {
@@ -88,7 +77,7 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         card.setMaxWidth(440);
         card.setMaxHeight(VBox.USE_PREF_SIZE);
 
-        Label footer = UI.label("CaPera POS v2.4.0", "muted", "small");
+        Label footer = UI.label("Powered by CaPera POS v2.4.0", "on-photo", "small");
         VBox page = new VBox(18, card, footer);
         page.setAlignment(Pos.CENTER);
 
@@ -100,23 +89,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         root.getChildren().add(shade);
     }
 
-    public static enum Permission {
-        TENDER("Tender"),
-        HISTORY("History"),
-        CATALOG("Catalog"),
-        SETTINGS("Settings");
-
-        private final String label;
-
-        Permission(String label){
-            this.label = label;
-        }
-
-        public String getLabel(){
-            return label;
-        }
-    }
-
     public static class Account {
         private static final int ITERATIONS = 120000;
 
@@ -124,31 +96,25 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         private final String salt;
         private final String passwordHash;
         private final Role role;
-        private final EnumSet<Permission> permissions;
 
-        public Account(String username, String salt, String passwordHash, Role role, Set<Permission> permissions){
+        public Account(String username, String salt, String passwordHash, Role role){
             this.username = username;
             this.salt = salt;
             this.passwordHash = passwordHash;
             this.role = role;
-            this.permissions = permissions.isEmpty() ? EnumSet.noneOf(Permission.class) : EnumSet.copyOf(permissions);
         }
 
-        public static Account create(String username, String password, Role role, Set<Permission> permissions){
+        public static Account create(String username, String password, Role role){
             byte[] saltBytes = new byte[16];
             new SecureRandom().nextBytes(saltBytes);
             String salt = Base64.getEncoder().encodeToString(saltBytes);
-            return new Account(username, salt, hash(password, salt), role, permissions);
+            return new Account(username, salt, hash(password, salt), role);
         }
 
         public boolean checkPassword(String password){
             byte[] expected = Base64.getDecoder().decode(passwordHash);
             byte[] actual = Base64.getDecoder().decode(hash(password, salt));
             return MessageDigest.isEqual(expected, actual);
-        }
-
-        public boolean can(Permission permission){
-            return role == Role.ADMIN || permissions.contains(permission);
         }
 
         public boolean isAdmin(){
@@ -163,27 +129,12 @@ public class LogInScreen extends Main.POSCAFE.Screen{
             return role;
         }
 
-        public Set<Permission> getPermissions(){
-            return EnumSet.copyOf(permissions);
-        }
-
         public String getSalt(){
             return salt;
         }
 
         public String getPasswordHash(){
             return passwordHash;
-        }
-
-        public String getPermissionsText(){
-            if (isAdmin()) return "All";
-            if (permissions.isEmpty()) return "None";
-            StringBuilder text = new StringBuilder();
-            for (Permission p : permissions){
-                if (text.length() > 0) text.append(", ");
-                text.append(p.getLabel());
-            }
-            return text.toString();
         }
 
         private static String hash(String password, String salt){
@@ -198,8 +149,8 @@ public class LogInScreen extends Main.POSCAFE.Screen{
     }
 
     public static enum Role {
-        ADMIN("ADMIN (Full Access)"),
-        STAFF("STAFF (Cashier & Barista)");
+        ADMIN("Admin (accounts, menu, sales history, settings)"),
+        STAFF("Staff (POS, shift & today's sales)");
 
         private final String label;
 
@@ -220,35 +171,28 @@ public class LogInScreen extends Main.POSCAFE.Screen{
     }
 
     public static class AccountStore extends CsvStore<Account> {
+        public static final String DEFAULT_ADMIN = "admin";
+        public static final String DEFAULT_PASSWORD = "admin123";
+
         public AccountStore(Path dataDir){
             super(dataDir.resolve("accounts.csv"));
             load();
             if (items.isEmpty()) {
 
-                items.add(Account.create("admin", "admin123", Role.ADMIN, EnumSet.allOf(Permission.class)));
+                items.add(Account.create(DEFAULT_ADMIN, DEFAULT_PASSWORD, Role.ADMIN));
                 save();
             }
         }
 
         @Override
         protected Account fromRow(String[] row){
-            Set<Permission> permissions = EnumSet.noneOf(Permission.class);
-            if (!row[4].isEmpty()) {
-                for (String p : row[4].split(";")){
-                    permissions.add(Permission.valueOf(p));
-                }
-            }
-            return new Account(row[0], row[1], row[2], Role.valueOf(row[3]), permissions);
+            // Older files have a 5th "permissions" column; the role alone decides access now, so it is ignored.
+            return new Account(row[0], row[1], row[2], Role.valueOf(row[3]));
         }
 
         @Override
         protected String[] toRow(Account a){
-            StringBuilder permissions = new StringBuilder();
-            for (Permission p : a.getPermissions()){
-                if (permissions.length() > 0) permissions.append(';');
-                permissions.append(p.name());
-            }
-            return new String[]{a.getUsername(), a.getSalt(), a.getPasswordHash(), a.getRole().name(), permissions.toString()};
+            return new String[]{a.getUsername(), a.getSalt(), a.getPasswordHash(), a.getRole().name()};
         }
 
         public Account authenticate(String username, String password){
@@ -264,14 +208,55 @@ public class LogInScreen extends Main.POSCAFE.Screen{
             return null;
         }
 
-        public String add(String username, String password, Role role, Set<Permission> permissions){
+        public String add(String username, String password, Role role){
             if (username == null || username.isBlank()) return "Please enter a username.";
             if (username.contains(",") || username.contains(" ")) return "Username cannot contain spaces or commas.";
             if (find(username) != null) return "Username \"" + username + "\" already exists.";
-            if (password == null || password.length() < 4) return "PIN / password must be at least 4 characters.";
-            if (role == Role.STAFF && permissions.isEmpty()) return "Select at least one permission for a staff account.";
-            items.add(Account.create(username.trim(), password, role, permissions));
+            String error = checkPassword(password);
+            if (error != null) return error;
+            items.add(Account.create(username.trim(), password, role));
             save();
+            return null;
+        }
+
+        private static String checkPassword(String password){
+            return password == null || password.length() < 4 ? "PIN / password must be at least 4 characters." : null;
+        }
+
+        public String resetPassword(String username, String password){
+            Account account = find(username);
+            if (account == null) return "Account not found.";
+            String error = checkPassword(password);
+            if (error != null) return error;
+            items.set(items.indexOf(account), Account.create(account.getUsername(), password, account.getRole()));
+            save();
+            return null;
+        }
+
+        /** True while the factory admin/admin123 login still works, i.e. the system has not been secured yet. */
+        public boolean hasDefaultAdmin(){
+            return authenticate(DEFAULT_ADMIN, DEFAULT_PASSWORD) != null;
+        }
+
+        /**
+         * First-time setup: creates the owner's admin account and removes the factory admin/admin123 login.
+         * Returns an error message (nothing changes) or null.
+         */
+        public String claimAdmin(String username, String password){
+            Account factory = authenticate(DEFAULT_ADMIN, DEFAULT_PASSWORD);
+            boolean reusingName = factory != null && factory.getUsername().equalsIgnoreCase(username == null ? "" : username.trim());
+            if (reusingName) {
+                String error = checkPassword(password);
+                if (error != null) return error;
+                if (password.equals(DEFAULT_PASSWORD)) return "Choose a password other than the default.";
+                return resetPassword(factory.getUsername(), password);
+            }
+            String error = add(username == null ? "" : username.trim(), password, Role.ADMIN);
+            if (error != null) return error;
+            if (factory != null) {
+                items.remove(factory);
+                save();
+            }
             return null;
         }
 

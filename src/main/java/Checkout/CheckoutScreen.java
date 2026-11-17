@@ -3,6 +3,9 @@ package Checkout;
 import History.HistoryScreen.Order;
 import History.HistoryScreen.OrderLine;
 import History.HistoryScreen.ReceiptPrinter;
+import History.HistoryScreen.ShiftStore;
+import History.HistoryScreen;
+import Inventory.InventoryScreen.Option;
 import Inventory.InventoryScreen.Product;
 import Main.POSCAFE.Modal;
 import Main.POSCAFE.Priced;
@@ -12,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -105,14 +109,158 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         refresh();
     }
 
+    /** Asks for the opening cash before the first sale. Returns false if the cashier backed out. */
+    public static boolean openShift(POSCAFE app){
+        VBox body = new VBox(18);
+        Modal modal = new Modal(app, body, 440);
+        TextField amount = new TextField(ShiftStore.DEFAULT_FLOAT.toPlainString());
+        amount.setStyle("-fx-font-size: 20px; -fx-font-weight: 700;");
+        Label error = UI.label("", "error-text");
+
+        Button logout = UI.button("logout", "Log out", "btn-ghost", () -> modal.close(false));
+        Button start = UI.button("check_circle", "Start Shift", "btn-primary", () -> {
+            BigDecimal value = HistoryScreen.parseAmount(amount.getText());
+            if (value == null || value.signum() < 0) {
+                error.setText("⚠  Enter the cash in the drawer, e.g. 5000.");
+                return;
+            }
+            app.getShifts().open(app.getCurrentUser().getUsername(), value);
+            modal.close(true);
+        });
+        start.setDefaultButton(true);
+        body.getChildren().addAll(
+            Modal.header("schedule", "Start Shift", "Count the cash in the drawer before the first sale.", false),
+            UI.field("Opening cash (₱)", amount), error, Modal.buttons(logout, start));
+        javafx.application.Platform.runLater(amount::selectAll);
+        return modal.showAndWait();
+    }
+
     public void SetContent(Node content){
         menuContent = content;
         layout.setCenter(content);
     }
 
     public void addProduct(Product product){
-        cart.add(product);
+        Map<String, List<Option>> groups = app.getOptions().groupsFor(product.getCategory());
+        if (groups.isEmpty()) {
+            cart.add(product);
+        } else {
+            ItemChoice choice = itemDialog(product, groups, null);
+            if (choice == null) return;
+            cart.add(product, choice.options(), choice.note());
+        }
         refresh();
+    }
+
+    /** Opens the item dialog for a line already in the order: change options, note and quantity. */
+    private void editLine(CartLine line){
+        Product product = line.getProduct();
+        ItemChoice choice = itemDialog(product, app.getOptions().groupsFor(product.getCategory()), line);
+        if (choice == null) return;
+        String problem = cart.update(line, choice.options(), choice.note(), choice.quantity());
+        if (problem != null) Modal.error(app, "Can't update item", problem);
+        refresh();
+    }
+
+    record ItemChoice(List<Option> options, String note, int quantity) {}
+
+    /**
+     * Product details plus options, a note and (when editing) quantity. editing == null means a new item.
+     * Returns null if the cashier cancelled.
+     */
+    private ItemChoice itemDialog(Product product, Map<String, List<Option>> groups, CartLine editing){
+        VBox body = new VBox(16);
+        Modal modal = new Modal(app, body, 540);
+        List<ToggleButton> toggles = new ArrayList<>();
+        int[] quantity = {editing == null ? 1 : editing.getQuantity()};
+        // Stock left for this line: everything not already taken by other lines of the same product.
+        int available = product.getStock() - cart.quantityOf(product.getSku()) + (editing == null ? 0 : editing.getQuantity());
+
+        Button closeX = UI.button("", "btn-icon", () -> modal.close(false));
+        closeX.setGraphic(UI.icon("close", 16));
+        closeX.setAccessibleText("Close");
+        Label description = UI.label(product.getDescription().isBlank() ? product.getCategory().getLabel() : product.getDescription(), "muted");
+        description.setWrapText(true);
+        VBox titles = new VBox(4, UI.label(product.getName(), "headline"), description,
+            UI.row(8, UI.label(Order.peso(product.getPrice()), "badge", "badge-peach"), UI.label(product.getSku(), "badge"),
+                UI.label(product.getStock() + " in stock", "badge", product.isLowStock() ? "badge-amber" : "badge-sage")));
+        HBox.setHgrow(titles, Priority.ALWAYS);
+        HBox header = UI.row(12, titles, closeX);
+        header.setAlignment(Pos.TOP_LEFT);
+        body.getChildren().addAll(header, UI.divider());
+
+        Button save = UI.button(editing == null ? "add" : "check_circle", "", "btn-primary", () -> modal.close(true));
+        save.setDefaultButton(true);
+        save.setMaxWidth(Double.MAX_VALUE);
+        Runnable updatePrice = () -> {
+            BigDecimal price = product.getPrice();
+            for (ToggleButton t : toggles){
+                if (t.isSelected()) price = price.add(((Option) t.getUserData()).getPrice());
+            }
+            BigDecimal total = price.multiply(BigDecimal.valueOf(quantity[0]));
+            save.setText((editing == null ? "Add to Order" : "Save Changes") + "  \u2022  " + Order.peso(total));
+        };
+
+        for (Map.Entry<String, List<Option>> group : groups.entrySet()){
+            boolean one = group.getValue().get(0).getKind() == Option.Kind.ONE;
+            ToggleGroup toggleGroup = one ? new ToggleGroup() : null;
+            FlowPane chips = new FlowPane(8, 8);
+            for (Option option : group.getValue()){
+                String price = option.getPrice().signum() > 0 ? "  +" + Order.peso(option.getPrice()) : "";
+                ToggleButton chip = UI.chip(option.getName() + price);
+                chip.setUserData(option);
+                chip.setToggleGroup(toggleGroup);
+                chip.setSelected(editing != null && editing.hasOption(option));
+                chip.selectedProperty().addListener((obs, old, now) -> updatePrice.run());
+                toggles.add(chip);
+                chips.getChildren().add(chip);
+            }
+            if (one) {
+                if (toggleGroup.getSelectedToggle() == null) ((ToggleButton) chips.getChildren().get(0)).setSelected(true);
+                toggleGroup.selectedToggleProperty().addListener((obs, old, now) -> {
+                    if (now == null && old != null) old.setSelected(true);
+                });
+            }
+            String hint = one ? "Pick one" : "Optional \u2022 pick any";
+            body.getChildren().add(new VBox(8, UI.row(8, UI.label(group.getKey(), "field-label"), UI.label(hint, "muted", "small")), chips));
+        }
+
+        TextField note = new TextField(editing == null ? "" : editing.getNote());
+        note.setPromptText("e.g. less ice, no onions, for Maria");
+        note.setTextFormatter(new javafx.scene.control.TextFormatter<String>(c -> c.getControlNewText().length() <= CartLine.NOTE_LIMIT ? c : null));
+        body.getChildren().add(UI.field("Note (optional, printed on the receipt)", note));
+
+        if (editing != null) {
+            Label qty = UI.label(String.valueOf(quantity[0]), "title");
+            qty.setMinWidth(36);
+            qty.setAlignment(Pos.CENTER);
+            Button minus = UI.button("", "btn-icon", () -> {});
+            Button plus = UI.button("", "btn-icon", () -> {});
+            minus.setGraphic(UI.icon("remove", 16));
+            minus.setAccessibleText("One less");
+            plus.setGraphic(UI.icon("add", 16));
+            plus.setAccessibleText("One more");
+            Runnable sync = () -> {
+                qty.setText(String.valueOf(quantity[0]));
+                minus.setDisable(quantity[0] <= 1);
+                plus.setDisable(quantity[0] >= available);
+                updatePrice.run();
+            };
+            minus.setOnAction(e -> { quantity[0]--; sync.run(); });
+            plus.setOnAction(e -> { quantity[0]++; sync.run(); });
+            sync.run();
+            body.getChildren().add(UI.field("Quantity", UI.row(8, minus, qty, plus, UI.label("Up to " + available + " for this item", "muted", "small"))));
+        }
+        updatePrice.run();
+        body.getChildren().add(save);
+        javafx.application.Platform.runLater(save::requestFocus);
+
+        if (!modal.showAndWait()) return null;
+        List<Option> chosen = new ArrayList<>();
+        for (ToggleButton t : toggles){
+            if (t.isSelected()) chosen.add((Option) t.getUserData());
+        }
+        return new ItemChoice(chosen, note.getText(), quantity[0]);
     }
 
     private void showPayment(){
@@ -153,6 +301,9 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
     private VBox makeLineRow(CartLine line){
         Label name = UI.label(line.getProduct().getName(), "body-bold");
+        Button edit = UI.button("", "btn-icon", () -> editLine(line));
+        edit.setGraphic(UI.icon("edit", 16));
+        edit.setAccessibleText("Edit " + line.getProduct().getName());
         Label lineTotal = UI.label(Order.peso(line.getLineTotal()), "body-bold");
         Button remove = UI.button("", "btn-icon", () -> {
             cart.remove(line);
@@ -167,17 +318,25 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         });
         minus.setGraphic(UI.icon("remove", 16));
         minus.setAccessibleText("One less");
-        Button plus = UI.button("", "btn-icon", () -> addProduct(line.getProduct()));
+        Button plus = UI.button("", "btn-icon", () -> {
+            cart.increase(line);
+            refresh();
+        });
         plus.setGraphic(UI.icon("add", 16));
         plus.setAccessibleText("One more");
-        plus.setDisable(line.getQuantity() >= line.getProduct().getStock());
+        plus.setDisable(cart.quantityOf(line.getProduct().getSku()) >= line.getProduct().getStock());
         Label qty = UI.label(String.valueOf(line.getQuantity()), "body-bold");
         qty.setMinWidth(24);
         qty.setAlignment(Pos.CENTER);
 
-        VBox row = new VBox(8,
-            UI.row(8, name, UI.spacer(), lineTotal, remove),
-            UI.row(8, minus, qty, plus, UI.spacer(), UI.label(Order.peso(line.getProduct().getPrice()) + " each", "muted", "small")));
+        VBox row = new VBox(8, UI.row(8, name, UI.spacer(), lineTotal, edit, remove));
+        row.setOnMouseClicked(e -> { if (e.getClickCount() == 2) editLine(line); });
+        if (!line.getOptionsLabel().isEmpty()) {
+            Label options = UI.label(line.getOptionsLabel(), "muted", "small");
+            options.setWrapText(true);
+            row.getChildren().add(options);
+        }
+        row.getChildren().add(UI.row(8, minus, qty, plus, UI.spacer(), UI.label(Order.peso(line.getUnitPrice()) + " each", "muted", "small")));
         row.getStyleClass().add("list-row");
         return row;
     }
@@ -244,7 +403,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             for (OrderLine line : cart.toOrderLines()){
                 lines.getChildren().add(UI.row(8,
                     UI.label(line.getQuantity() + "×", "muted"),
-                    UI.label(line.getName(), "body-bold"), UI.spacer(),
+                    UI.label(line.getDisplayName(), "body-bold"), UI.spacer(),
                     UI.label(Order.peso(line.getLineTotal()), "body-bold")));
             }
             ScrollPane linesScroll = new ScrollPane(lines);
@@ -442,15 +601,60 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         private final List<CartLine> lines = new ArrayList<>();
 
         public boolean add(Product product){
-            CartLine line = find(product);
-            int current = line == null ? 0 : line.getQuantity();
-            if (!product.isSellable() || current >= product.getStock()) return false;
+            return add(product, List.of());
+        }
+
+        public boolean add(Product product, List<Option> options){
+            return add(product, options, "");
+        }
+
+        public boolean add(Product product, List<Option> options, String note){
+            // Stock is per product, so a Large Latte and a Regular Latte share the same limit.
+            if (!product.isSellable() || quantityOf(product.getSku()) >= product.getStock()) return false;
+            CartLine fresh = new CartLine(product, options, note);
+            CartLine line = find(product, fresh.getOptionsLabel());
             if (line == null) {
-                lines.add(new CartLine(product));
+                lines.add(fresh);
             } else {
-                line.setQuantity(current + 1);
+                line.setQuantity(line.getQuantity() + 1);
             }
             return true;
+        }
+
+        public boolean increase(CartLine line){
+            return add(line.getProduct(), line.getOptions(), line.getNote());
+        }
+
+        /**
+         * Changes a line's options, note and quantity. If that makes it identical to another line,
+         * the two are merged. Returns an error message (nothing changes) or null.
+         */
+        public String update(CartLine line, List<Option> options, String note, int quantity){
+            if (!lines.contains(line)) return "That item is no longer in the order.";
+            if (quantity < 1) return "Quantity must be at least 1.";
+            Product product = line.getProduct();
+            int others = quantityOf(product.getSku()) - line.getQuantity();
+            if (others + quantity > product.getStock()) {
+                return "Only " + Math.max(0, product.getStock() - others) + " more " + product.getName() + " in stock.";
+            }
+            CartLine updated = new CartLine(product, options, note);
+            updated.setQuantity(quantity);
+            CartLine twin = find(product, updated.getOptionsLabel());
+            if (twin != null && twin != line) {
+                twin.setQuantity(twin.getQuantity() + quantity);
+                lines.remove(line);
+            } else {
+                lines.set(lines.indexOf(line), updated);
+            }
+            return null;
+        }
+
+        public int quantityOf(String sku){
+            int count = 0;
+            for (CartLine line : lines){
+                if (line.getProduct().getSku().equals(sku)) count += line.getQuantity();
+            }
+            return count;
         }
 
         public void decrease(CartLine line){
@@ -493,34 +697,77 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             return new Order("", null, "", toOrderLines(), cash, Order.Status.COMPLETED, type, scPwd);
         }
 
-        private CartLine find(Product product){
+        private CartLine find(Product product, String optionsLabel){
             for (CartLine line : lines){
-                if (line.getProduct().getSku().equals(product.getSku())) return line;
+                if (line.getProduct().getSku().equals(product.getSku()) && line.getOptionsLabel().equals(optionsLabel)) return line;
             }
             return null;
         }
     }
 
     public static class CartLine implements Priced {
+        public static final int NOTE_LIMIT = 60;
+
         private final Product product;
+        private final List<Option> options;
+        private final String note;
         private int quantity;
 
         public CartLine(Product product){
+            this(product, List.of(), "");
+        }
+
+        public CartLine(Product product, List<Option> options){
+            this(product, options, "");
+        }
+
+        public CartLine(Product product, List<Option> options, String note){
             this.product = product;
+            this.options = List.copyOf(options);
+            // One short line: no line breaks (receipts and CSV rows), trimmed to the limit.
+            String clean = note == null ? "" : note.replaceAll("\\s+", " ").trim();
+            this.note = clean.length() > NOTE_LIMIT ? clean.substring(0, NOTE_LIMIT) : clean;
             this.quantity = 1;
+        }
+
+        public String getNote(){
+            return note;
+        }
+
+        /** Same option even if the option list was reloaded from disk. */
+        public boolean hasOption(Option option){
+            for (Option o : options){
+                if (o.getGroup().equals(option.getGroup()) && o.getName().equals(option.getName())) return true;
+            }
+            return false;
+        }
+
+        public BigDecimal getUnitPrice(){
+            return product.getPrice().add(Option.total(options));
         }
 
         @Override
         public BigDecimal getLineTotal(){
-            return product.getPrice().multiply(BigDecimal.valueOf(quantity));
+            return getUnitPrice().multiply(BigDecimal.valueOf(quantity));
         }
 
         public OrderLine toOrderLine(){
-            return new OrderLine(product.getSku(), product.getName(), product.getPrice(), quantity);
+            return new OrderLine(product.getSku(), product.getName(), getUnitPrice(), quantity, getOptionsLabel());
         }
 
         public Product getProduct(){
             return product;
+        }
+
+        public List<Option> getOptions(){
+            return options;
+        }
+
+        /** Options plus the note, e.g. "Large, Iced, Note: less ice". Also what makes two lines "the same item". */
+        public String getOptionsLabel(){
+            String label = Option.label(options);
+            if (note.isEmpty()) return label;
+            return label.isEmpty() ? "Note: " + note : label + ", Note: " + note;
         }
 
         public int getQuantity(){

@@ -1,7 +1,44 @@
+# Only the source code, resources, pom.xml and README belong in git.
+
+# Build output (Maven), including the setup-preview sandbox in target/
 target/
+bin/
+*.class
+
+# Runtime data: accounts, orders, shifts, settings and uploaded logos.
+# The app creates this folder (and the first-time setup) on its own.
+data/
+
+# Tests (kept out of the repository by choice)
+src/test/
+
+# IDE and editor files
 .vscode/
+.idea/
+*.iml
 .classpath
 .project
 .settings/
-bin/
-Thumbs.dbdata/
+.factorypath
+*.tmp
+*.tmp.*
+*.swp
+*~
+
+# Tool and AI-assistant files
+*.json
+.impeccable/
+.claude/
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs and crash dumps
+*.log
+hs_err_pid*
+
+# Backups and exports saved into the project folder by mistake
+/*.zip
+/capera-*.csv
