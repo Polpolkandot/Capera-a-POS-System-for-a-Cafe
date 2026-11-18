@@ -60,7 +60,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         VBox.setVgrow(info, Priority.ALWAYS);
         VBox left = new VBox(20, buildBusiness(), buildTheme(), info);
         HBox.setHgrow(left, Priority.ALWAYS);
-        VBox printer = buildPrinter();
+        VBox printer = printerCard(app, app::showSettingsScreen);
         VBox.setVgrow(printer, Priority.ALWAYS);
         VBox right = new VBox(20, buildData(), printer);
         right.setPrefWidth(420);
@@ -75,7 +75,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         root.getChildren().add(scroll);
     }
 
-    private VBox section(String eyebrow, String title, String subtitle){
+    public static VBox section(String eyebrow, String title, String subtitle){
         VBox box = new VBox(14, UI.label(eyebrow, "eyebrow"), new VBox(2, UI.label(title, "headline"), UI.label(subtitle, "muted", "small")));
         box.getStyleClass().add("section");
         box.setPadding(new Insets(22));
@@ -298,7 +298,8 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         }
     }
 
-    private VBox buildPrinter(){
+    /** Default-printer status. Shared with the staff More screen; recheck rebuilds the calling screen. */
+    public static VBox printerCard(POSCAFE app, Runnable recheck){
         Printer printer = Printer.getDefaultPrinter();
         int installed = Printer.getAllPrinters().size();
         Label status = printer != null ? UI.label("Ready", "badge", "badge-sage") : UI.label("Not connected", "badge", "badge-danger");
@@ -306,7 +307,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
             ? "Default printer • " + installed + " printer" + (installed == 1 ? "" : "s") + " installed"
             : installed > 0 ? installed + " printer(s) installed, but none is set as default" : "Connect a printer and set it as the system default";
         VBox box = section("RECEIPT PRINTER", printer != null ? printer.getName() : "No printer found", detail);
-        box.getChildren().addAll(UI.row(12, status, UI.spacer(), UI.button("refresh", "Check again", "btn-ghost", app::showSettingsScreen)),
+        box.getChildren().addAll(UI.row(12, status, UI.spacer(), UI.button("refresh", "Check again", "btn-ghost", recheck)),
             wrapped("Receipts and shift reports go to this computer's default printer. To use another printer, make it the default "
                 + "in the computer's printer settings, then press Check again.", "muted", "small"));
         return box;
@@ -365,7 +366,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    private static VBox tile(String icon, String eyebrow, String value, String detail){
+    public static VBox tile(String icon, String eyebrow, String value, String detail){
         Label big = UI.label(value, "title");
         big.setWrapText(true);
         Label small = UI.label(detail, "muted", "small");
@@ -376,7 +377,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return tile;
     }
 
-    private static String plural(int n, String one, String many){
+    public static String plural(int n, String one, String many){
         return n + " " + (n == 1 ? one : many);
     }
 

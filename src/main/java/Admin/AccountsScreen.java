@@ -2,6 +2,7 @@ package Admin;
 
 import Login.LogInScreen.Account;
 import Login.LogInScreen.AccountStore;
+import Login.LogInScreen.ResetRequest;
 import Login.LogInScreen.Role;
 import Main.POSCAFE.Modal;
 import Main.POSCAFE.UI;
@@ -44,6 +45,7 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
 
         HBox body = new HBox(20, buildList(), buildCreateForm());
         VBox content = new VBox(24, header, body);
+        if (!app.getResetRequests().all().isEmpty()) content.getChildren().add(1, buildRequests());
         content.setPadding(new Insets(24));
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
@@ -66,6 +68,31 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
         box.getStyleClass().add("section");
         box.setPadding(new Insets(22));
         HBox.setHgrow(box, Priority.ALWAYS);
+        return box;
+    }
+
+    /** Open "forgot password" tickets from staff, newest first. */
+    private VBox buildRequests(){
+        java.util.List<ResetRequest> requests = app.getResetRequests().all();
+        VBox titles = new VBox(2, UI.label("Password Reset Requests", "headline"), UI.label("Staff who forgot their password. Set a new one, then tell them in person.", "muted"));
+        VBox box = new VBox(12, UI.row(12, titles, UI.spacer(), UI.label(requests.size() + " open", "badge", "badge-amber")), UI.divider());
+        java.time.format.DateTimeFormatter when = java.time.format.DateTimeFormatter.ofPattern("MMM d, h:mm a");
+        for (ResetRequest r : requests.reversed()){
+            Account account = accounts.find(r.username());
+            VBox info = new VBox(2, UI.label(r.username(), "body-bold"),
+                UI.label(r.requestedAt().format(when) + (r.note().isBlank() ? "" : "  \u2022  " + r.note()), "muted", "small"));
+            Button reset = UI.button("edit", "Reset PIN", "btn-primary", () -> resetPassword(account));
+            reset.setDisable(account == null);
+            Button dismiss = UI.button("Dismiss", "btn-ghost", () -> {
+                app.getResetRequests().resolve(r.username());
+                app.showAccountsScreen();
+            });
+            HBox row = UI.row(12, UI.iconBadge("badge", 20, "stat-icon", "amber"), info, UI.spacer(), dismiss, reset);
+            row.getStyleClass().add("list-row");
+            box.getChildren().add(row);
+        }
+        box.getStyleClass().add("section");
+        box.setPadding(new Insets(22));
         return box;
     }
 
@@ -131,6 +158,7 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
                     showMessage(error, false);
                     return;
                 }
+                app.getResetRequests().resolve(name);
                 refreshTable();
                 showMessage("Removed " + name + ".", true);
             });
@@ -167,7 +195,13 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
             Modal.header("edit", "Reset PIN", "New password for " + account.getUsername(), false),
             UI.field("New password / PIN", UI.revealable(pin)), error, Modal.buttons(cancel, save));
         javafx.application.Platform.runLater(pin::requestFocus);
-        if (modal.showAndWait()) showMessage("Password for " + account.getUsername() + " was changed.", true);
+        if (!modal.showAndWait()) return;
+        if (app.getResetRequests().all().stream().anyMatch(r -> r.username().equalsIgnoreCase(account.getUsername()))) {
+            app.getResetRequests().resolve(account.getUsername());
+            app.showAccountsScreen(); // rebuild so the ticket disappears
+            return;
+        }
+        showMessage("Password for " + account.getUsername() + " was changed.", true);
     }
 
     private void showMessage(String text, boolean success){

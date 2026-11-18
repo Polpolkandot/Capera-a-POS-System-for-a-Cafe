@@ -80,6 +80,8 @@ This runs the real first-time setup against a throwaway folder, `target/setup-pr
 | POS (staff) | Menu grid + current order | Options picker, edit dialog for order lines, notes, SKU scan, low-stock badge, single-row categories, bigger touch targets |
 | Payment | Cash keypad, quick-cash chips, SC/PWD | Same, with options and notes listed per item |
 | Sales (staff) | (History screen, shared) | Today's orders and receipts, live cash drawer, **Close Shift** |
+| More (staff) | — | Profile with **profile picture** (hover it, click the pencil), today's sales and **change password**, theme cards, printer status, system info, Quick Guide (staff screens only) |
+| Sign-in: forgot password | — | Staff send a **reset ticket**; admins see it at the top of Accounts ("Accounts (n)" in the nav) and reset or dismiss it |
 | History (admin) | Today's orders, void, drawer audit | Any day via date picker, void, reprint; drawer card is read-only for admins |
 | Reports (admin) | — | New |
 | Inventory (admin) | Products table, add/edit, export | Plus category manager and SKU suggestions |
@@ -244,6 +246,9 @@ All in `data/`, created automatically:
 | `order_lines.csv` | Order id, SKU, name, unit price (including options), quantity, options and note |
 | `shifts.csv` | Shift id, opened by/at, opening float, closed by/at, counted and expected cash |
 | `logo-*.png/jpg` | The uploaded business logo |
+| `avatar-*.png/jpg/gif` | Staff profile pictures (linked to accounts in `settings.csv`) |
+| `product-*.png/jpg/gif` | Pictures uploaded for products (Inventory → Add/Edit Product → Upload…) |
+| `reset_requests.csv` | Open "forgot password" tickets from staff: username, time, note |
 
 Files from older versions still load: missing columns get sensible defaults, and the old permissions column in `accounts.csv` is ignored.
 
@@ -260,6 +265,7 @@ src/main/java/
   Setup/SetupScreen.java     First-time setup wizard and the Quick Guide
   Menu/MenuScreen.java       POS menu grid, search/scan, category chips, stock badge
   Checkout/CheckoutScreen.java  Current order, item options/edit dialog, payment, Start Shift; Cart, CartLine
+  More/MoreScreen.java       More (staff): profile, password, theme, printer, system info
   History/HistoryScreen.java Sales (staff) / History (admin); Order, OrderLine, OrderStore, Shift, ShiftStore, ReceiptPrinter
   Reports/ReportsScreen.java Reports screen; SalesReport
   Inventory/InventoryScreen.java  Inventory screen, category manager; Product, Category(Store), Option(Store), InventoryStore

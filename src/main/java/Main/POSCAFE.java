@@ -9,6 +9,9 @@ import Inventory.InventoryScreen.OptionStore;
 import Inventory.InventoryScreen;
 import Login.LogInScreen.Account;
 import Login.LogInScreen.AccountStore;
+import Login.LogInScreen.ResetRequestStore;
+import Inventory.InventoryScreen.ProductImages;
+import More.MoreScreen;
 import Login.LogInScreen;
 import Menu.MenuScreen;
 import Admin.AccountsScreen;
@@ -68,10 +71,11 @@ public class POSCAFE extends Application {
     private Region dim;
     private HBox topBar;
     private HBox navBar;
-    private Button posBtn, inventoryBtn, historyBtn, reportsBtn, accountsBtn, settingsBtn;
+    private Button posBtn, inventoryBtn, historyBtn, reportsBtn, accountsBtn, settingsBtn, moreBtn;
     private Settings settings;
 
     private AccountStore accounts;
+    private ResetRequestStore resetRequests;
     private InventoryStore inventory;
     private OptionStore options;
     private OrderStore orders;
@@ -186,6 +190,8 @@ public class POSCAFE extends Application {
         Path dataDir = chooseDataDir(args, PREVIEW_DIR);
         settings = new Settings(dataDir);
         accounts = new AccountStore(dataDir);
+        resetRequests = new ResetRequestStore(dataDir);
+        ProductImages.setDataDir(dataDir);
         inventory = new InventoryStore(dataDir, new CategoryStore(dataDir));
         options = new OptionStore(dataDir);
         orders = new OrderStore(dataDir, inventory);
@@ -307,12 +313,34 @@ public class POSCAFE extends Application {
 
     public void showAccountsScreen(){
         if (!isAdmin()) return;
+        updateTicketCount();
         showScreen(new AccountsScreen(this), accountsBtn);
+    }
+
+    /** "Accounts (2)" while staff password-reset tickets are open. */
+    private void updateTicketCount(){
+        int tickets = resetRequests.all().size();
+        accountsBtn.setText(tickets > 0 ? "Accounts (" + tickets + ")" : "Accounts");
     }
 
     public void showSettingsScreen(){
         if (!isAdmin()) return;
         showScreen(new SettingsScreen(this), settingsBtn);
+    }
+
+    public void showMoreScreen(){
+        if (!isStaff()) return;
+        showScreen(new MoreScreen(this), moreBtn);
+    }
+
+    /** Signed-in user changes their own password. Returns an error message, or null when changed. */
+    public String changePassword(String current, String next){
+        if (accounts.authenticate(currentUser.getUsername(), current) == null) return "Your current password is incorrect.";
+        String error = accounts.resetPassword(currentUser.getUsername(), next);
+        if (error != null) return error;
+        currentUser = accounts.find(currentUser.getUsername()); // the old object still holds the old hash
+        resetRequests.resolve(currentUser.getUsername());
+        return null;
     }
 
     public Settings getSettings(){
@@ -332,6 +360,10 @@ public class POSCAFE extends Application {
 
     public AccountStore getAccounts(){
         return accounts;
+    }
+
+    public ResetRequestStore getResetRequests(){
+        return resetRequests;
     }
 
     public InventoryStore getInventory(){
@@ -367,15 +399,30 @@ public class POSCAFE extends Application {
         return view;
     }
 
+    /** The account's profile picture as a circle, or its initials when it has none. */
+    public Node avatarView(String username, double size){
+        String url = settings.getAvatarUrl(username);
+        if (url != null) {
+            ImageView view = new ImageView(new Image(url, size * 2, size * 2, false, true));
+            view.setFitWidth(size);
+            view.setFitHeight(size);
+            view.setClip(new Circle(size / 2, size / 2, size / 2));
+            return view;
+        }
+        Label initials = UI.label(username.substring(0, Math.min(2, username.length())).toUpperCase(), "badge", "badge-peach");
+        initials.setMinSize(size, size);
+        initials.setMaxSize(size, size);
+        initials.setAlignment(Pos.CENTER);
+        if (size > 40) initials.setStyle("-fx-font-size: " + Math.round(size / 3) + "px;");
+        return initials;
+    }
+
     private void topBar(){
         HBox nameRow = UI.row(8, UI.label(settings.getBusinessName(), "title"), UI.label("POS", "badge"));
         VBox brandText = new VBox(1, nameRow, UI.label(currentUser.isAdmin() ? "Admin console" : "Point-of-Sale", "muted", "small"));
         HBox brand = UI.row(12, logoView(44), brandText);
 
-        String initials = currentUser.getUsername().substring(0, Math.min(2, currentUser.getUsername().length())).toUpperCase();
-        Label avatar = UI.label(initials, "badge", "badge-peach");
-        avatar.setMinSize(36, 36);
-        avatar.setAlignment(Pos.CENTER);
+        Node avatar = avatarView(currentUser.getUsername(), 36);
         Label role = UI.label(currentUser.isAdmin() ? "ADMIN" : "STAFF", "badge");
         VBox who = new VBox(2, UI.label(currentUser.getUsername(), "body-bold"), role);
         who.setAlignment(Pos.CENTER_LEFT);
@@ -393,6 +440,8 @@ public class POSCAFE extends Application {
         reportsBtn = UI.button("bar_chart", "Reports", "nav-button", this::showReportsScreen);
         accountsBtn = UI.button("person_add", "Accounts", "nav-button", this::showAccountsScreen);
         settingsBtn = UI.button("more_horiz", "Settings", "nav-button", this::showSettingsScreen);
+        moreBtn = UI.button("more_horiz", "More", "nav-button", this::showMoreScreen);
+        updateTicketCount();
 
         HBox pill = new HBox(4);
         pill.getStyleClass().add("nav-pill");
@@ -402,7 +451,7 @@ public class POSCAFE extends Application {
             pill.getChildren().addAll(reportsBtn, historyBtn, inventoryBtn, accountsBtn, settingsBtn);
         } else {
             historyBtn.setText("Sales");
-            pill.getChildren().addAll(posBtn, historyBtn);
+            pill.getChildren().addAll(posBtn, historyBtn, moreBtn);
         }
         pill.setMaxWidth(Region.USE_PREF_SIZE);
 
@@ -546,8 +595,29 @@ public class POSCAFE extends Application {
         }
 
         public boolean hasCustomLogo(){
-            String logo = values.get("logo");
-            return logo != null && !logo.isBlank() && Files.exists(dataDir.resolve(logo));
+            return hasImage("logo");
+        }
+
+        private boolean hasImage(String key){
+            String file = values.get(key);
+            return file != null && !file.isBlank() && Files.exists(dataDir.resolve(file));
+        }
+
+        private static String avatarKey(String username){
+            return "avatar." + username.toLowerCase();
+        }
+
+        /** The account's profile picture, or null when it has none (show initials instead). */
+        public String getAvatarUrl(String username){
+            return hasImage(avatarKey(username)) ? dataDir.resolve(values.get(avatarKey(username))).toUri().toString() : null;
+        }
+
+        public void setAvatar(String username, Path source){
+            storeImage(avatarKey(username), "avatar", source);
+        }
+
+        public void clearAvatar(String username){
+            clearImage(avatarKey(username));
         }
 
         public String getLogoUrl(){
@@ -557,24 +627,32 @@ public class POSCAFE extends Application {
 
         /** Copies the picked image into data/ so the logo survives the original file being moved. */
         public void setLogo(Path source){
+            storeImage("logo", "logo", source);
+        }
+
+        private void storeImage(String key, String prefix, Path source){
             String name = source.getFileName().toString();
             String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
             if (!LOGO_TYPES.contains(ext)) throw new IllegalArgumentException("Use a PNG, JPG or GIF image.");
             // A new file name each time, so JavaFX never shows a cached copy of the old logo.
-            String target = "logo-" + System.currentTimeMillis() + "." + ext;
+            String target = prefix + "-" + System.currentTimeMillis() + "." + ext;
             try {
                 Files.createDirectories(dataDir);
                 Files.copy(source, dataDir.resolve(target), StandardCopyOption.REPLACE_EXISTING);
-                if (hasCustomLogo()) Files.deleteIfExists(dataDir.resolve(values.get("logo")));
+                if (hasImage(key)) Files.deleteIfExists(dataDir.resolve(values.get(key)));
             } catch (IOException e) {
-                throw new UncheckedIOException("Cannot copy logo", e);
+                throw new UncheckedIOException("Cannot copy " + prefix, e);
             }
-            values.put("logo", target);
+            values.put(key, target);
             save();
         }
 
         public void clearLogo(){
-            values.remove("logo");
+            clearImage("logo");
+        }
+
+        private void clearImage(String key){
+            values.remove(key);
             save();
         }
 

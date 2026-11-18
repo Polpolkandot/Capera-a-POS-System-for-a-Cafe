@@ -1,9 +1,11 @@
 package Login;
 
 import Main.POSCAFE.CsvStore;
+import Main.POSCAFE.Modal;
 import Main.POSCAFE.UI;
 import Main.POSCAFE;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -69,10 +71,13 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         inputUser.setOnAction(e -> loginButton.fire());
         inputPass.setOnAction(e -> loginButton.fire());
 
+        Button forgot = UI.button("Forgot password?", "btn-ghost", () -> forgotPassword(app, inputUser.getText().trim()));
+        forgot.setMaxWidth(Double.MAX_VALUE);
+
         VBox card = new VBox(18, header, UI.divider(),
             UI.field("Username", inputUser),
             UI.field("Password", passwordStack),
-            errorLabel, loginButton);
+            errorLabel, loginButton, forgot);
         card.getStyleClass().add("modal");
         card.setMaxWidth(440);
         card.setMaxHeight(VBox.USE_PREF_SIZE);
@@ -87,6 +92,82 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         StackPane shade = new StackPane(page);
         shade.getStyleClass().add("dim");
         root.getChildren().add(shade);
+    }
+
+    /** Staff send a password-reset ticket; admins see it on the Accounts screen. */
+    private static void forgotPassword(POSCAFE app, String typedUser){
+        VBox body = new VBox(16);
+        Modal modal = new Modal(app, body, 440);
+        TextField user = new TextField(typedUser);
+        user.setPromptText("Your username");
+        TextField note = new TextField();
+        note.setPromptText("Optional, e.g. \"Morning shift, Ana\"");
+        Label error = UI.label("", "error-text");
+        error.setWrapText(true);
+        Button cancel = UI.button("Cancel", "btn-ghost", () -> modal.close(false));
+        Button send = UI.button("Send Request", "btn-primary", () -> {});
+        send.setDefaultButton(true);
+        send.setOnAction(e -> {
+            String problem = app.getResetRequests().request(user.getText().trim(), note.getText(), app.getAccounts());
+            if (problem != null) {
+                error.setText("⚠  " + problem);
+                return;
+            }
+            modal.close(true);
+        });
+        body.getChildren().addAll(
+            Modal.header("badge","Forgot password?", "An admin will be asked to reset it for you.", false),
+            UI.field("Username", user), UI.field("Note for the admin", note), error, Modal.buttons(cancel, send));
+        javafx.application.Platform.runLater(user::requestFocus);
+        if (!modal.showAndWait()) return;
+
+        VBox done = new VBox(18);
+        Modal ok = new Modal(app, done, 420);
+        Button close = UI.button("OK", "btn-primary", () -> ok.close(true));
+        close.setDefaultButton(true);
+        Label text = UI.label("Your request was sent. Ask an admin to open Accounts and set a new password for you.", "oat");
+        text.setWrapText(true);
+        done.getChildren().addAll(Modal.header("check_circle", "Request sent", null, false), text, Modal.buttons(close));
+        ok.showAndWait();
+    }
+
+    public record ResetRequest(String username, LocalDateTime requestedAt, String note) {}
+
+    /** Open password-reset tickets, one per staff username, in data/reset_requests.csv. */
+    public static class ResetRequestStore extends CsvStore<ResetRequest> {
+        public ResetRequestStore(Path dataDir){
+            super(dataDir.resolve("reset_requests.csv"));
+            load();
+        }
+
+        @Override
+        protected ResetRequest fromRow(String[] row){
+            return new ResetRequest(row[0], LocalDateTime.parse(row[1]), row.length > 2 ? row[2] : "");
+        }
+
+        @Override
+        protected String[] toRow(ResetRequest r){
+            return new String[]{r.username(), r.requestedAt().toString(), r.note()};
+        }
+
+        /** Returns an error message, or null when the ticket is saved. Asking again just refreshes the ticket. */
+        public String request(String username, String note, AccountStore accounts){
+            if (username == null || username.isBlank()) return "Please enter your username.";
+            Account account = accounts.find(username);
+            if (account == null) return "No account named \"" + username + "\".";
+            if (account.isAdmin()) return "Admin passwords can only be reset by another admin from the Accounts screen.";
+            String clean = note == null ? "" : note.trim();
+            if (clean.length() > 120) clean = clean.substring(0, 120);
+            items.removeIf(r -> r.username().equalsIgnoreCase(account.getUsername()));
+            items.add(new ResetRequest(account.getUsername(), LocalDateTime.now().withNano(0), clean));
+            save();
+            return null;
+        }
+
+        /** Closes the ticket for this user, if any (after a reset, a dismiss, or removing the account). */
+        public void resolve(String username){
+            if (items.removeIf(r -> r.username().equalsIgnoreCase(username))) save();
+        }
     }
 
     public static class Account {

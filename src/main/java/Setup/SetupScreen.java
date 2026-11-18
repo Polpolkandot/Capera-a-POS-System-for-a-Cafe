@@ -517,13 +517,21 @@ public class SetupScreen extends Main.POSCAFE.Screen {
 
     /** Overview of the staff and admin screens, as a grid of cards. Used by the tour step and the Quick Guide. */
     public static VBox guide(){
+        return guide(true);
+    }
+
+    /** Staff only see their own screens; the setup tour and admins see both apps. */
+    public static VBox guide(boolean withAdmin){
         GridPane staff = threeColumns(
             guideCard("point_of_sale", "POS", "Ring up orders",
                 "Tap a product, or type/scan its SKU and press Enter", "Pick sizes, sugar levels and add-ons for drinks", "Take cash on the keypad; change and receipt are automatic"),
             guideCard("receipt_long", "Sales", "Today's sales and the cash drawer",
                 "Today's orders, with receipt reprints", "Expected cash in the drawer, updated live", "Close Shift at day end: count the cash, print the report"),
             guideCard("schedule", "Opening & closing", "Good to know",
-                "The first sale of the day asks for the opening cash", "Only staff can sell; admins never ring up orders", "Close the shift before leaving so tomorrow starts clean"));
+                "The first sale of the day asks for the opening cash", "Only staff can sell; admins never ring up orders", "Close the shift before leaving so tomorrow starts clean"),
+            guideCard("more_horiz", "More", "You and this register",
+                "Your profile picture and password", "Theme and receipt printer status", "Forgot your password? Use \u201cForgot password?\u201d on the sign-in screen"));
+        if (!withAdmin) return new VBox(14, UI.row(8, UI.label("STAFF APP", "eyebrow"), UI.label("at the counter", "muted", "small")), staff);
         GridPane admin = threeColumns(
             guideCard("bar_chart", "Reports", "Sales trends",
                 "Today, 7 or 30 days, this month, or any dates", "Best sellers, busiest hours, sales by category", "Export orders to CSV"),
@@ -575,8 +583,8 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         return card;
     }
 
-    private static ScrollPane guideScroll(){
-        ScrollPane scroll = new ScrollPane(guide());
+    private static ScrollPane guideScroll(boolean withAdmin){
+        ScrollPane scroll = new ScrollPane(guide(withAdmin));
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(560);
         return scroll;
@@ -588,7 +596,7 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         Button close = UI.button("Got it", "btn-primary", () -> modal.close(true));
         close.setDefaultButton(true);
         body.getChildren().addAll(UI.row(12, new VBox(2, UI.label("Quick Guide", "headline"), UI.label("What each screen does", "muted")), UI.spacer()),
-            guideScroll(), Modal.buttons(close));
+            guideScroll(app.getCurrentUser() == null || app.getCurrentUser().isAdmin()), Modal.buttons(close));
         modal.showAndWait();
     }
 }

@@ -347,14 +347,30 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         ComboBox<String> imageInput = new ComboBox<>();
         imageInput.getItems().add("");
         imageInput.getItems().addAll(ProductImages.all().keySet());
+        if (!isNew && ProductImages.isUpload(product.getImage())) imageInput.getItems().add(1, product.getImage());
         imageInput.setValue(isNew ? "" : product.getImage());
         imageInput.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(imageInput, Priority.ALWAYS);
         imageInput.setVisibleRowCount(6);
         imageInput.setCellFactory(list -> new ImageCell());
         imageInput.setButtonCell(new ImageCell());
         ToggleButton liveInput = UI.toggleSwitch(isNew || product.isAvailable(), "Show on POS");
 
         Label error = UI.label("", "error-text");
+        Button upload = UI.button("download", "Upload…", "btn-ghost", () -> {
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle("Choose a product picture");
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
+            File file = chooser.showOpenDialog(app.getStage());
+            if (file == null) return;
+            try {
+                String stored = ProductImages.importImage(file.toPath());
+                imageInput.getItems().add(1, stored);
+                imageInput.setValue(stored);
+            } catch (IllegalArgumentException | UncheckedIOException ex) {
+                error.setText("⚠  " + ex.getMessage());
+            }
+        });
 
         GridPane form = new GridPane();
         form.setHgap(16);
@@ -367,7 +383,7 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         form.add(UI.field("Category *", categoryInput), 0, 1);
         form.add(UI.field("Price (₱) *", priceInput), 1, 1);
         form.add(UI.field("Short description", descriptionInput), 0, 2, 2, 1);
-        form.add(UI.field("Picture", imageInput), 0, 3, 2, 1);
+        form.add(UI.field("Picture", UI.row(8, imageInput, upload)), 0, 3, 2, 1);
         form.add(UI.field("Stock quantity *", stockInput), 0, 4);
         form.add(UI.field("Low-stock alert at", lowInput), 1, 4);
 
@@ -483,7 +499,7 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             thumb.setClip(clip);
             setGraphic(thumb);
             setGraphicTextGap(12);
-            setText(ProductImages.all().getOrDefault(file, file));
+            setText(ProductImages.isUpload(file) ? "Your uploaded picture" : ProductImages.all().getOrDefault(file, file));
         }
     }
 
@@ -591,7 +607,33 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
     }
 
     public static class ProductImages {
+        private static final List<String> TYPES = List.of("png", "jpg", "jpeg", "gif");
+        /** Uploaded pictures are copied here as product-<time>.<ext>, next to the logo, so ZIP backups include them. */
+        private static Path dataDir;
         private static Map<String, String> labels;
+
+        public static void setDataDir(Path dir){
+            dataDir = dir;
+        }
+
+        public static boolean isUpload(String file){
+            return file != null && file.startsWith("product-") && !file.contains("/") && !file.contains("\\");
+        }
+
+        /** Copies a picked image into the data folder and returns the name to store on the product. */
+        public static String importImage(Path source){
+            String name = source.getFileName().toString();
+            String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
+            if (!TYPES.contains(ext)) throw new IllegalArgumentException("Use a PNG, JPG or GIF image.");
+            String target = "product-" + System.currentTimeMillis() + "." + ext;
+            try {
+                java.nio.file.Files.createDirectories(dataDir);
+                java.nio.file.Files.copy(source, dataDir.resolve(target));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot copy picture", e);
+            }
+            return target;
+        }
 
         public static synchronized Map<String, String> all(){
             if (labels == null) {
@@ -620,6 +662,10 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
         public static String url(String file){
             if (file == null || file.isBlank()) return null;
+            if (isUpload(file)) {
+                Path path = dataDir == null ? null : dataDir.resolve(file);
+                return path != null && java.nio.file.Files.exists(path) ? path.toUri().toString() : null;
+            }
             URL url = ProductImages.class.getResource("/products/" + file);
             return url == null ? null : url.toExternalForm();
         }
