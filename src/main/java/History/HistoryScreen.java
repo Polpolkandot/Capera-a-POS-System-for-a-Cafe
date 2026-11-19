@@ -45,6 +45,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
     private final LocalDate today;
     private final boolean admin;
     private Order selected;
+    private boolean showAll;
 
     private TextField searchField;
     private VBox orderList;
@@ -103,9 +104,20 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             makeStatCard("block", "VOIDED", orders.voidedCount(today) + "  (" + Order.peso(orders.voidedAmount(today)) + ")", UI.label("Voided orders are restocked", "muted", "small"), "danger"));
 
         orderList = new VBox(8);
-        VBox listPanel = new VBox(14,
-            UI.row(8, UI.label("Transactions Log", "headline"), UI.spacer(), UI.label(totalOrders + (isToday ? " today" : " on " + today.format(DateTimeFormatter.ofPattern("MMM d"))), "badge")),
-            orderList);
+        String dayBadge = totalOrders + (isToday ? " today" : " on " + today.format(DateTimeFormatter.ofPattern("MMM d")));
+        Label countBadge = UI.label(dayBadge, "badge");
+        HBox logHeader = UI.row(8, UI.label("Transactions Log", "headline"), UI.spacer(), countBadge);
+        if (admin) {
+            Button viewAll = UI.button("receipt_long", "View All", "btn-ghost", () -> {});
+            viewAll.setOnAction(e -> {
+                showAll = !showAll;
+                viewAll.setText(showAll ? (isToday ? "Show Today" : "Show " + today.format(DateTimeFormatter.ofPattern("MMM d"))) : "View All");
+                countBadge.setText(showAll ? orders.onDate(null, "").size() + " total" : dayBadge);
+                refreshList();
+            });
+            logHeader.getChildren().add(viewAll);
+        }
+        VBox listPanel = new VBox(14, logHeader, orderList);
         listPanel.getStyleClass().add("section");
         listPanel.setPadding(new Insets(20));
         HBox.setHgrow(listPanel, Priority.ALWAYS);
@@ -248,12 +260,13 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
 
     private void refreshList(){
         orderList.getChildren().clear();
-        for (Order o : orders.onDate(today, searchField.getText())){
+        // shortcut: View All renders every order at once; page it if the log grows into the thousands
+        for (Order o : orders.onDate(showAll ? null : today, searchField.getText())){
             orderList.getChildren().add(makeOrderRow(o));
         }
         if (orderList.getChildren().isEmpty()) {
             boolean searching = !searchField.getText().isBlank();
-            String when = today.equals(LocalDate.now()) ? "today" : "on this day";
+            String when = showAll ? "yet" : today.equals(LocalDate.now()) ? "today" : "on this day";
             orderList.getChildren().add(UI.label(searching ? "No orders " + when + " match \"" + searchField.getText().trim() + "\"." : "No orders " + when + ".", "muted"));
             if (admin) orderList.getChildren().add(UI.button("bar_chart", "See sales trends in Reports", "btn-ghost", app::showReportsScreen));
         }
@@ -263,7 +276,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         Label id = UI.label(order.getId(), "body-bold");
         id.setMinWidth(Region.USE_PREF_SIZE);
         VBox left = new VBox(2, id,
-            UI.label(order.getTimestamp().format(TIME) + " • " + order.getCashier() + " • " + order.getItemCount() + " item(s)", "muted", "small"));
+            UI.label(order.getTimestamp().format(showAll ? Order.DISPLAY_TIME : TIME) + " • " + order.getCashier() + " • " + order.getItemCount() + " item(s)", "muted", "small"));
 
         Label type = UI.label(order.getType().toString(), "badge");
         HBox tags = UI.row(6, type);
@@ -934,11 +947,12 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             }
         }
 
+        /** Newest first; a null date means every day. */
         public List<Order> onDate(LocalDate date, String text){
             String query = text == null ? "" : text.trim().toLowerCase();
             List<Order> result = new ArrayList<>();
             for (Order o : items){
-                if (!o.getTimestamp().toLocalDate().equals(date)) continue;
+                if (date != null && !o.getTimestamp().toLocalDate().equals(date)) continue;
                 if (query.isEmpty() || o.getId().toLowerCase().contains(query) || o.getCashier().toLowerCase().contains(query)) {
                     result.add(0, o);
                 }

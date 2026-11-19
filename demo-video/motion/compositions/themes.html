@@ -1,0 +1,45 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #th-ground { position: absolute; inset: 0; background: #f4ece3; }
+    #th-title { position: absolute; left: 96px; top: 70px; font-size: 76px; font-weight: 800; letter-spacing: -0.035em; color: #2a1a12; }
+    #th-title .w { display: inline-block; opacity: 0; }
+    .nm { position: absolute; right: 96px; top: 58px; font-size: 96px; font-weight: 800; letter-spacing: -0.045em; opacity: 0; }
+    #th-win { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; border-radius: 36px; overflow: hidden;
+      box-shadow: 0 50px 90px rgba(0,0,0,0.35); }
+  </style>
+  <div id="root" data-composition-id="themes" data-width="1920" data-height="1080">
+    <div id="th-ground"></div>
+    <div id="th-title"><span class="w">Four</span> <span class="w">themes.</span> <span class="w">One</span> <span class="w">tap.</span></div>
+    <div id="th-names" data-layout-allow-overlap><div id="th-n0" class="nm" style="color:#9a5f3a;">Latte</div><div id="th-n1" class="nm" style="color:#a8c98a;">Matcha</div><div id="th-n2" class="nm" style="color:#9ec5ff;">Midnight</div><div id="th-n3" class="nm" style="color:#f7d9c4;">Espresso</div></div>
+    <div id="th-win" data-layout-allow-overflow><img id="th-s0" src="assets/screens/10-theme-pos-latte.jpg" alt="" style="position:absolute; left:0; top:0; width:1920px; height:1080px; opacity:1;" /><img id="th-s1" src="assets/screens/10-theme-pos-matcha.jpg" alt="" style="position:absolute; left:0; top:0; width:1920px; height:1080px; opacity:0;" /><img id="th-s2" src="assets/screens/10-theme-pos-midnight.jpg" alt="" style="position:absolute; left:0; top:0; width:1920px; height:1080px; opacity:0;" /><img id="th-s3" src="assets/screens/10-theme-pos-espresso.jpg" alt="" style="position:absolute; left:0; top:0; width:1920px; height:1080px; opacity:0;" /></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#th-win", {"x": 364.79999999999995, "y": 1240.4, "scale": 0.62}, {"x": 364.79999999999995, "y": 340.4, "scale": 0.62, "duration": 0.6, "ease": "expo.out"}, 0);
+    tl.fromTo("#th-title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.07}, 0.3);
+    tl.fromTo("#th-n0", {"opacity": 0, "y": 60, "filter": "blur(8px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.25, "ease": "expo.out"}, 0.05);
+    tl.to("#th-n0", {"opacity": 0, "y": -60, "filter": "blur(8px)", "duration": 0.18, "ease": "power3.in"}, 0.85);
+    tl.to("#th-ground", {"backgroundColor": "#16241c", "duration": 0.4, "ease": "power2.inOut"}, 0.97);
+    tl.to("#th-title", {"color": "#f3f7ef", "duration": 0.4, "ease": "power2.inOut"}, 0.97);
+    tl.fromTo("#th-s1", {"opacity": 0}, {"opacity": 1, "duration": 0.4, "ease": "power2.inOut"}, 0.97);
+    tl.fromTo("#th-n1", {"opacity": 0, "y": 60, "filter": "blur(8px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.25, "ease": "expo.out"}, 1.02);
+    tl.to("#th-n1", {"opacity": 0, "y": -60, "filter": "blur(8px)", "duration": 0.18, "ease": "power3.in"}, 1.81);
+    tl.to("#th-ground", {"backgroundColor": "#181b22", "duration": 0.4, "ease": "power2.inOut"}, 1.94);
+    tl.to("#th-title", {"color": "#f2f4f8", "duration": 0.4, "ease": "power2.inOut"}, 1.94);
+    tl.fromTo("#th-s2", {"opacity": 0}, {"opacity": 1, "duration": 0.4, "ease": "power2.inOut"}, 1.94);
+    tl.fromTo("#th-n2", {"opacity": 0, "y": 60, "filter": "blur(8px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.25, "ease": "expo.out"}, 1.99);
+    tl.to("#th-n2", {"opacity": 0, "y": -60, "filter": "blur(8px)", "duration": 0.18, "ease": "power3.in"}, 2.78);
+    tl.to("#th-ground", {"backgroundColor": "#2a1810", "duration": 0.4, "ease": "power2.inOut"}, 2.9);
+    tl.to("#th-title", {"color": "#fdf9f4", "duration": 0.4, "ease": "power2.inOut"}, 2.9);
+    tl.fromTo("#th-s3", {"opacity": 0}, {"opacity": 1, "duration": 0.4, "ease": "power2.inOut"}, 2.9);
+    tl.fromTo("#th-n3", {"opacity": 0, "y": 60, "filter": "blur(8px)"}, {"opacity": 1, "y": 0, "filter": "blur(0px)", "duration": 0.25, "ease": "expo.out"}, 2.95);
+    tl.to("#th-title, #th-n3", {"opacity": 0, "filter": "blur(10px)", "duration": 0.2, "ease": "power3.in"}, 3.97);
+    tl.to("#th-win", {"x": 0, "y": 0, "scale": 1, "duration": 0.726, "ease": "power3.inOut"}, 4.07);
+    tl.to("#th-win", {"borderRadius": 0, "duration": 0.726, "ease": "power3.inOut"}, 4.07);
+    window.__timelines["themes"] = tl;
+  </script>
+</template>

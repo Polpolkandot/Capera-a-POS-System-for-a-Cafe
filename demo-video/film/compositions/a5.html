@@ -1,0 +1,112 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #a5-ground { position: absolute; inset: 0; background: #e8b996; }
+    #a5-big { position: absolute; left: 40px; top: 690px; font-size: 400px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; color: rgba(42,26,18,0.08); white-space: nowrap; }
+    #a5-shadow { position: absolute; left: 720px; top: 862px; width: 1100px; height: 60px; border-radius: 50%;
+      background: radial-gradient(ellipse at 50% 50%, rgba(20,12,8,0.35), rgba(20,12,8,0) 70%); }
+    #a5-frame { position: absolute; left: 680px; top: 208px; width: 1180px; height: 664px; border-radius: 22px; overflow: hidden;
+      box-shadow: 0 34px 70px rgba(20, 12, 8, 0.42); background: #1e120c; }
+    #a5-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    #a5-frame .shot { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; }
+    #a5-dim { position: absolute; inset: 0; background: rgba(10, 6, 4, 0.7); opacity: 0; }
+    #a5-frame .dlg { position: absolute; opacity: 0; transform-origin: 50% 50%; }
+    #a5-frame .hl { position: absolute; border: 5px solid #5a3422; border-radius: 12px; transform-origin: 0 50%; opacity: 0; }
+    #a5-frame .cursor { position: absolute; left: 0; top: 0; opacity: 0; }
+    #a5-frame .cursor-art { display: block; transform-origin: 3px 2px; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.4)); }
+    #a5-cap { position: absolute; left: 96px; top: 236px; width: 540px; color: #2a1a12; }
+    #a5-eyebrow { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #2a1a12; color: #fdf9f4;
+      font-size: 28px; font-weight: 700; letter-spacing: 0.04em; transform-origin: 0 50%; }
+    #a5-kicker { margin-top: 24px; font-size: 96px; font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; }
+    #a5-kicker .w { display: inline-block; transform-origin: 0 60%; }
+    #a5-lines { margin-top: 26px; }
+    #a5-cap .line { font-size: 50px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; margin-bottom: 18px; }
+    #a5-cap .line .w { display: inline-block; opacity: 0; }
+    #a5-cap .accent { color: #5a3422; }
+    #a5-pops .pop { position: absolute; padding: 14px 26px; border-radius: 18px; background: #fdf9f4; color: #1e120c; font-size: 34px; font-weight: 800;
+      letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 14px 30px rgba(20,12,8,0.35); border: 3px solid #1e120c; opacity: 0; transform-origin: 50% 50%; }
+  </style>
+  <div id="root" data-composition-id="a5" data-width="1920" data-height="1080">
+    <div id="a5-ground"></div>
+    <div id="a5-big" data-layout-ignore>RESET</div>
+    <div id="a5-shadow"></div>
+    <div id="a5-cap">
+      <div id="a5-eyebrow">2:00 PM</div>
+      <div id="a5-kicker"><span class="w">NO</span> <span class="w">PANIC</span></div>
+      <div id="a5-lines">
+        <p id="a5-l0" class="line"><span class="w">Staff</span> <span class="w">send</span> <span class="w">the</span> <span class="w">admin</span> <span class="w">a</span> <span class="w accent">ticket.</span></p>
+        <p id="a5-l1" class="line"><span class="w">The</span> <span class="w">admin</span> <span class="w">resets</span> <span class="w">it.</span></p>
+      </div>
+    </div>
+    <div id="a5-frame" data-layout-allow-overflow>
+      <div id="a5-cam">
+          <img id="a5-shot0" class="shot" src="assets/screens/06-forgot.png" alt="" />
+          <img id="a5-shot1" class="shot" src="assets/screens/06-forgot-sent.png" alt="" />
+          <img id="a5-shot2" class="shot" src="assets/screens/06-accounts-ticket.png" alt="" />
+          <img id="a5-shot3" class="shot" src="assets/screens/06-reset.png" alt="" />
+          <img id="a5-shot4" class="shot" src="assets/screens/06-accounts-done.png" alt="" />
+          <div id="a5-dim"></div>
+      </div>
+        <div id="a5-cursor" class="cursor"><svg id="a5-cursor-art" class="cursor-art" viewBox="0 0 24 24" width="44" height="44"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.6 20.3 L10.6 13.6 L16.8 13.6 Z" fill="#ffffff" stroke="#1e120c" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div id="a5-pops" data-layout-allow-overlap>
+      <div id="a5-pop0" class="pop" style="left:1420px; top:290px;">Ticket sent</div>
+      <div id="a5-pop1" class="pop" style="left:1500px; top:640px;">Accounts (1)</div>
+      <div id="a5-pop2" class="pop" style="left:1450px; top:300px;">PIN reset</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#a5-ground", {backgroundColor: "#e8b996"}, {backgroundColor: "#e8b996", duration: 0.4, ease: "power2.inOut"}, 0);
+    tl.set("#a5-frame", {transformPerspective: 2000, transformOrigin: "0 0"}, 0);
+    tl.fromTo("#a5-frame", {x: -680, y: -208, scale: 1.6271, rotationY: 0, borderRadius: 0}, {x: 0, y: 0, scale: 1, rotationY: -7, borderRadius: 22, duration: 0.7, ease: "expo.out"}, 0);
+    tl.fromTo("#a5-shadow", {opacity: 0}, {opacity: 1, duration: 0.5}, 0.3);
+    tl.to("#a5-frame", {rotationY: -2.4499999999999997, duration: 6.682, ease: "sine.inOut"}, 0.72);
+    tl.fromTo("#a5-big", {x: 700, opacity: 0}, {x: 0, opacity: 1, duration: 0.7, ease: "expo.out"}, 0.05);
+    tl.fromTo("#a5-eyebrow", {opacity: 0, scale: 0.6}, {opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)"}, 0.121);
+    tl.fromTo("#a5-kicker .w", {opacity: 0, scale: 1.5, filter: "blur(12px)"}, {opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out", stagger: 0.242}, 0.242);
+    tl.fromTo("#a5-l0 .w", {opacity: 0, y: 26, filter: "blur(6px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.2, stagger: 0.06, ease: "expo.out"}, 0.968);
+    tl.fromTo("#a5-l1 .w", {opacity: 0, y: 26, filter: "blur(6px)"}, {opacity: 1, y: 0, filter: "blur(0px)", duration: 0.2, stagger: 0.06, ease: "expo.out"}, 3.387);
+    tl.to("#a5-frame", {x: -1900, rotationY: 14, filter: "blur(18px)", duration: 0.32, ease: "power3.in"}, 7.422);
+    tl.to("#a5-cap", {x: -500, opacity: 0, filter: "blur(10px)", duration: 0.3, ease: "power3.in"}, 7.422);
+    tl.to("#a5-big", {x: -900, opacity: 0, duration: 0.32, ease: "power3.in"}, 7.422);
+    tl.to("#a5-pops", {opacity: 0, duration: 0.2}, 7.422);
+    tl.set("#a5-shot0", {opacity: 1}, 0);
+    tl.fromTo("#a5-shot1", {opacity: 0}, {opacity: 1, duration: 0.14, ease: "power2.out"}, 0.968);
+    tl.to("#a5-shot0", {opacity: 0, duration: 0.14}, 1.008);
+    tl.fromTo("#a5-shot2", {opacity: 0}, {opacity: 1, duration: 0.14, ease: "power2.out"}, 2.419);
+    tl.to("#a5-shot1", {opacity: 0, duration: 0.14}, 2.459);
+    tl.fromTo("#a5-shot3", {opacity: 0}, {opacity: 1, duration: 0.14, ease: "power2.out"}, 4.355);
+    tl.to("#a5-shot2", {opacity: 0, duration: 0.14}, 4.3950000000000005);
+    tl.fromTo("#a5-shot4", {opacity: 0}, {opacity: 1, duration: 0.14, ease: "power2.out"}, 6.29);
+    tl.to("#a5-shot3", {opacity: 0, duration: 0.14}, 6.33);
+    tl.set("#a5-cam", {"x": 0, "y": 0, "scale": 0.61458}, 0);
+    tl.to("#a5-cam", {...{"x": -265.5, "y": -149.22, "scale": 0.89115}, duration: 0.484, ease: "power3.inOut"}, 0.242);
+    tl.to("#a5-cam", {...{"x": 0, "y": 0, "scale": 0.61458}, duration: 0.363, ease: "power3.inOut"}, 2.419);
+    tl.to("#a5-cam", {...{"x": -688.33, "y": -130.17, "scale": 0.98333}, duration: 0.484, ease: "power3.inOut"}, 2.903);
+    tl.to("#a5-cam", {...{"x": -236.0, "y": -184.25, "scale": 0.86042}, duration: 0.484, ease: "power3.inOut"}, 4.476);
+    tl.to("#a5-cam", {...{"x": -88.5, "y": -21.39, "scale": 0.70677}, duration: 0.484, ease: "power3.inOut"}, 6.411);
+    tl.set("#a5-cursor", {x: 893.0, y: 741.9}, 0);
+    tl.fromTo("#a5-cursor", {opacity: 0}, {opacity: 1, duration: 0.2}, 0.242);
+    tl.to("#a5-cursor", {x: 705.9, y: 551.2, duration: 0.484, ease: "power3.inOut"}, 0.242);
+    tl.to("#a5-cursor-art", {scale: 0.78, duration: 0.05, ease: "power2.in"}, 0.726);
+    tl.to("#a5-cursor-art", {scale: 1, duration: 0.14, ease: "back.out(3)"}, 0.776);
+    tl.to("#a5-cursor", {x: 991.2, y: 365.4, duration: 0.726, ease: "power3.inOut"}, 3.387);
+    tl.to("#a5-cursor-art", {scale: 0.78, duration: 0.05, ease: "power2.in"}, 4.113);
+    tl.to("#a5-cursor-art", {scale: 1, duration: 0.14, ease: "back.out(3)"}, 4.163);
+    tl.to("#a5-cursor", {x: 707.0, y: 440.4, duration: 0.726, ease: "power3.inOut"}, 5.322);
+    tl.to("#a5-cursor-art", {scale: 0.78, duration: 0.05, ease: "power2.in"}, 6.048);
+    tl.to("#a5-cursor-art", {scale: 1, duration: 0.14, ease: "back.out(3)"}, 6.098);
+    tl.to("#a5-cursor", {opacity: 0, duration: 0.15}, 7.322);
+    tl.fromTo("#a5-pop0", {opacity: 0, scale: 0.3, rotation: -8}, {opacity: 1, scale: 1, rotation: -3, duration: 0.42, ease: "back.out(2.6)"}, 1.21);
+    tl.to("#a5-pop0", {opacity: 0, scale: 0.8, duration: 0.15, ease: "power3.in"}, 3.145);
+    tl.fromTo("#a5-pop1", {opacity: 0, scale: 0.3, rotation: -8}, {opacity: 1, scale: 1, rotation: -3, duration: 0.42, ease: "back.out(2.6)"}, 3.145);
+    tl.to("#a5-pop1", {opacity: 0, scale: 0.8, duration: 0.15, ease: "power3.in"}, 5.081);
+    tl.fromTo("#a5-pop2", {opacity: 0, scale: 0.3, rotation: -8}, {opacity: 1, scale: 1, rotation: -3, duration: 0.42, ease: "back.out(2.6)"}, 6.532);
+    window.__timelines["a5"] = tl;
+  </script>
+</template>

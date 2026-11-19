@@ -23,17 +23,20 @@ import java.util.Set;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -231,7 +234,9 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
     private void refreshTable(){
         table.getChildren().clear();
-        String[] headers = {"PRODUCT & SKU", "CATEGORY", "PRICE", "STOCK", "STATUS", "ON POS"};
+        // staff can't change what's on the POS, so they don't get the ON POS column at all
+        String[] headers = readOnly ? new String[]{"PRODUCT & SKU", "CATEGORY", "PRICE", "STOCK", "STATUS"}
+            : new String[]{"PRODUCT & SKU", "CATEGORY", "PRICE", "STOCK", "STATUS", "ON POS"};
         for (int i = 0; i < headers.length; i++){
             table.add(UI.label(headers[i], "table-header"), i, 0);
         }
@@ -247,22 +252,23 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                 : p.isLowStock() ? UI.label("Low stock", "badge", "badge-amber")
                 : UI.label("In stock", "badge", "badge-sage");
 
-            ToggleButton live = UI.toggleSwitch(p.isAvailable(), "Show " + p.getName() + " on POS");
-            live.setOnAction(e -> {
-                p.setAvailable(live.isSelected());
-                inventory.save();
-            });
-            live.setDisable(readOnly);
-
-            Node[] cells = {name, UI.label(p.getCategory().getLabel(), "oat"), UI.label(Order.peso(p.getPrice()), "body-bold", "peach"), stock, status, live};
-            for (int c = 0; c < cells.length; c++){
-                GridPane.setMargin(cells[c], new Insets(10, 0, 10, 0));
-                table.add(cells[c], c, row);
+            List<Node> cells = new ArrayList<>(List.of(name, UI.label(p.getCategory().getLabel(), "oat"), UI.label(Order.peso(p.getPrice()), "body-bold", "peach"), stock, status));
+            if (!readOnly) {
+                ToggleButton live = UI.toggleSwitch(p.isAvailable(), "Show " + p.getName() + " on POS");
+                live.setOnAction(e -> {
+                    p.setAvailable(live.isSelected());
+                    inventory.save();
+                });
+                cells.add(live);
+            }
+            for (int c = 0; c < cells.size(); c++){
+                GridPane.setMargin(cells.get(c), new Insets(10, 0, 10, 0));
+                table.add(cells.get(c), c, row);
             }
             row++;
         }
         if (row == 1) {
-            table.add(UI.label("No products match.", "muted"), 0, 1, 6, 1);
+            table.add(UI.label("No products match.", "muted"), 0, 1, headers.length, 1);
         }
     }
 
@@ -349,34 +355,35 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         descriptionInput.setWrapText(true);
         TextField stockInput = new TextField(isNew ? "0" : String.valueOf(product.getStock()));
         TextField lowInput = new TextField(isNew ? "5" : String.valueOf(product.getLowStockThreshold()));
+        VariationEditor sizesInput = new VariationEditor("Add custom size variations (replaces the category's sizes)", "Size", isNew ? "" : product.getSizes());
+        VariationEditor flavorsInput = new VariationEditor("Add flavor variations", "Flavor", isNew ? "" : product.getFlavors());
 
-        ComboBox<String> imageInput = new ComboBox<>();
-        imageInput.getItems().add("");
-        imageInput.getItems().addAll(ProductImages.all().keySet());
-        if (!isNew && ProductImages.isUpload(product.getImage())) imageInput.getItems().add(1, product.getImage());
-        imageInput.setValue(isNew ? "" : product.getImage());
-        imageInput.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(imageInput, Priority.ALWAYS);
-        imageInput.setVisibleRowCount(6);
-        imageInput.setCellFactory(list -> new ImageCell());
-        imageInput.setButtonCell(new ImageCell());
+        String[] image = {isNew ? "" : product.getImage()};
         ToggleButton liveInput = UI.toggleSwitch(isNew || product.isAvailable(), "Show on POS");
 
         Label error = UI.label("", "error-text");
-        Button upload = UI.button("download", "Upload…", "btn-ghost", () -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Choose a product picture");
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
-            File file = chooser.showOpenDialog(app.getStage());
-            if (file == null) return;
+        StackPane imagePreview = new StackPane();
+        Button clearImage = UI.button("delete", "Remove Picture", "btn-ghost", () -> {});
+        Runnable showImage = () -> {
+            imagePreview.getChildren().setAll(thumbnail(image[0]));
+            clearImage.setDisable(image[0].isEmpty());
+        };
+        clearImage.setOnAction(e -> {
+            image[0] = "";
+            showImage.run();
+        });
+        Main.POSCAFE.ImageDropZone imageInput = new Main.POSCAFE.ImageDropZone(app, "Choose a product picture", imagePreview, file -> {
             try {
-                String stored = ProductImages.importImage(file.toPath());
-                imageInput.getItems().add(1, stored);
-                imageInput.setValue(stored);
+                Path cropped = Main.POSCAFE.ImageCropper.crop(app, file, Main.POSCAFE.ImageCropper.CARD, "Crop Product Picture");
+                if (cropped == null) return;
+                image[0] = ProductImages.importImage(cropped);
+                error.setText("");
+                showImage.run();
             } catch (IllegalArgumentException | UncheckedIOException ex) {
                 error.setText("⚠  " + ex.getMessage());
             }
         });
+        showImage.run();
 
         GridPane form = new GridPane();
         form.setHgap(16);
@@ -389,9 +396,11 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         form.add(UI.field("Category *", categoryInput), 0, 1);
         form.add(UI.field("Price (₱) *", priceInput), 1, 1);
         form.add(UI.field("Short description", descriptionInput), 0, 2, 2, 1);
-        form.add(UI.field("Picture", UI.row(8, imageInput, upload)), 0, 3, 2, 1);
+        form.add(UI.field("Picture", new VBox(8, imageInput, clearImage)), 0, 3, 2, 1);
         form.add(UI.field("Stock quantity *", stockInput), 0, 4);
         form.add(UI.field("Low-stock alert at", lowInput), 1, 4);
+        form.add(sizesInput, 0, 5, 2, 1);
+        form.add(flavorsInput, 0, 6, 2, 1);
 
         VBox liveText = new VBox(2, UI.label("Show on POS", "body-bold"), UI.label("Cashiers can sell this item", "muted", "small"));
         HBox liveRow = UI.row(12, liveText, UI.spacer(), liveInput);
@@ -418,14 +427,20 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                 message = price == null ? "Please enter a valid price, e.g. 155 or 155.50." : InventoryStore.validate(name, price, stock);
                 if (message == null && low < 0) message = "Low stock level cannot be negative.";
                 if (message == null && categoryInput.getValue() == null) message = "Add a category first (Categories button).";
+                String sizes = Option.format(Option.parse("Size", sizesInput.getText()));
+                String flavors = Option.format(Option.parse("Flavor", flavorsInput.getText()));
                 if (message == null && isNew) {
                     Product added = new Product(skuInput.getText().trim().toUpperCase(), name, description, categoryInput.getValue(), price, stock, low, liveInput.isSelected());
-                    added.setImage(imageInput.getValue());
+                    added.setImage(image[0]);
+                    added.setSizes(sizes);
+                    added.setFlavors(flavors);
                     message = inventory.add(added);
                 } else if (message == null) {
                     product.setName(name);
                     product.setDescription(description);
-                    product.setImage(imageInput.getValue());
+                    product.setImage(image[0]);
+                    product.setSizes(sizes);
+                    product.setFlavors(flavors);
                     product.setCategory(categoryInput.getValue());
                     product.setPrice(price);
                     product.setStock(stock);
@@ -435,6 +450,8 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                 }
             } catch (NumberFormatException ex) {
                 message = "Stock and low-stock alert must be whole numbers.";
+            } catch (IllegalArgumentException ex) {
+                message = ex.getMessage();
             }
             if (message != null) {
                 error.setText("⚠  " + message);
@@ -483,30 +500,90 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         return card;
     }
 
-    private static class ImageCell extends javafx.scene.control.ListCell<String> {
-        @Override
-        protected void updateItem(String file, boolean empty){
-            super.updateItem(file, empty);
-            if (empty || file == null) {
-                setText(null);
-                setGraphic(null);
-                return;
+    /** Checkbox that reveals one row per variation: name, extra cost, and +/- buttons. getText() uses the Option.parse format. */
+    public static class VariationEditor extends VBox {
+        private final CheckBox enabled;
+        private final VBox rows = new VBox(8);
+        private final String group;
+
+        public VariationEditor(String title, String group, String initial){
+            super(8);
+            this.group = group;
+            enabled = new CheckBox(title);
+            rows.visibleProperty().bind(enabled.selectedProperty());
+            rows.managedProperty().bind(enabled.selectedProperty());
+            rows.setPadding(new Insets(0, 0, 0, 28));
+            enabled.selectedProperty().addListener((obs, was, now) -> {
+                if (now && rows.getChildren().isEmpty()) addRow(null, "", "");
+            });
+            for (Option o : Option.parse(group, initial)){
+                addRow(null, o.getName(), o.getPrice().signum() == 0 ? "" : o.getPrice().stripTrailingZeros().toPlainString());
             }
-            String url = ProductImages.url(file);
-            if (url == null) {
-                setGraphic(UI.icon("block", 20));
-                setText(file.isEmpty() ? "No picture (use category default)" : file + " (missing)");
-                return;
-            }
-            javafx.scene.image.ImageView thumb = new javafx.scene.image.ImageView(new javafx.scene.image.Image(url, 64, 40, false, true, true));
-            javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(64, 40);
-            clip.setArcWidth(12);
-            clip.setArcHeight(12);
-            thumb.setClip(clip);
-            setGraphic(thumb);
-            setGraphicTextGap(12);
-            setText(ProductImages.isUpload(file) ? "Your uploaded picture" : ProductImages.all().getOrDefault(file, file));
+            enabled.setSelected(!rows.getChildren().isEmpty());
+            getChildren().addAll(enabled, rows);
         }
+
+        private void addRow(HBox after, String name, String price){
+            TextField nameInput = new TextField(name);
+            nameInput.setPromptText(group + " name, e.g. " + (group.equals("Size") ? "Large" : "Vanilla"));
+            // commas and + are the separators in the stored text, so keep them out of names
+            nameInput.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("[^,+]*") ? c : null));
+            HBox.setHgrow(nameInput, Priority.ALWAYS);
+            TextField priceInput = new TextField(price);
+            priceInput.setPromptText("+₱ 0");
+            priceInput.setAccessibleText("Extra cost");
+            priceInput.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,6}(\\.\\d{0,2})?") ? c : null));
+            priceInput.setPrefWidth(90);
+            priceInput.setMinWidth(90);
+            HBox row = UI.row(8, nameInput, priceInput);
+            Button add = UI.button("", "btn-icon", () -> addRow(row, "", ""));
+            add.setGraphic(UI.icon("add", 16));
+            add.setAccessibleText("Add another " + group.toLowerCase());
+            Button remove = UI.button("", "btn-icon", () -> {
+                rows.getChildren().remove(row);
+                if (rows.getChildren().isEmpty()) enabled.setSelected(false);
+            });
+            remove.setGraphic(UI.icon("remove", 16));
+            remove.setAccessibleText("Remove this " + group.toLowerCase());
+            row.getChildren().addAll(add, remove);
+            rows.getChildren().add(after == null ? rows.getChildren().size() : rows.getChildren().indexOf(after) + 1, row);
+            if (after != null) javafx.application.Platform.runLater(nameInput::requestFocus);
+        }
+
+        public String getText(){
+            if (!enabled.isSelected()) return "";
+            List<String> parts = new ArrayList<>();
+            for (Node n : rows.getChildren()){
+                List<Node> cells = ((HBox) n).getChildren();
+                String name = ((TextField) cells.get(0)).getText().trim();
+                String price = ((TextField) cells.get(1)).getText().trim();
+                if (name.isEmpty() && price.isEmpty()) continue;
+                parts.add(price.isEmpty() ? name : name + " +" + price);
+            }
+            return String.join(", ", parts);
+        }
+
+        public void clear(){
+            rows.getChildren().clear();
+            enabled.setSelected(false);
+        }
+    }
+
+    /** 160x100 preview of a product picture, or a note when there is none. */
+    private static Node thumbnail(String file){
+        String url = ProductImages.url(file);
+        if (url == null) {
+            return UI.row(8, UI.icon("block", 20), UI.label(file.isEmpty() ? "No picture (uses category default)" : file + " (missing)", "muted", "small"));
+        }
+        javafx.scene.image.ImageView thumb = new javafx.scene.image.ImageView(new javafx.scene.image.Image(url, 320, 200, true, true, true));
+        thumb.setFitWidth(160);
+        thumb.setFitHeight(100);
+        thumb.setPreserveRatio(true);
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(160, 100);
+        clip.setArcWidth(16);
+        clip.setArcHeight(16);
+        thumb.setClip(clip);
+        return thumb;
     }
 
     public static class Product {
@@ -514,6 +591,8 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         private String name;
         private String description;
         private String image = "";
+        private String sizes = "";
+        private String flavors = "";
         private Category category;
         private BigDecimal price;
         private int stock;
@@ -569,6 +648,23 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
         public void setImage(String image){
             this.image = image == null ? "" : image;
+        }
+
+        public String getSizes(){
+            return sizes;
+        }
+
+        /** Comma list like "Small, Large +30"; throws IllegalArgumentException if malformed. */
+        public void setSizes(String sizes){
+            this.sizes = Option.format(Option.parse("Size", sizes));
+        }
+
+        public String getFlavors(){
+            return flavors;
+        }
+
+        public void setFlavors(String flavors){
+            this.flavors = Option.format(Option.parse("Flavor", flavors));
         }
 
         public Category getCategory(){
@@ -739,18 +835,20 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             Product p = new Product(row[0], row[1], description, categories.get(row[2]), new BigDecimal(row[3]),
                 Integer.parseInt(row[4]), Integer.parseInt(row[5]), Boolean.parseBoolean(row[6]));
             if (row.length > 8) p.setImage(row[8]);
+            if (row.length > 9) p.setSizes(row[9]);
+            if (row.length > 10) p.setFlavors(row[10]);
             return p;
         }
 
         @Override
         protected String[] toRow(Product p){
             return new String[]{p.getSku(), p.getName(), p.getCategory().getId(), p.getPrice().toPlainString(),
-                String.valueOf(p.getStock()), String.valueOf(p.getLowStockThreshold()), String.valueOf(p.isAvailable()), p.getDescription(), p.getImage()};
+                String.valueOf(p.getStock()), String.valueOf(p.getLowStockThreshold()), String.valueOf(p.isAvailable()), p.getDescription(), p.getImage(), p.getSizes(), p.getFlavors()};
         }
 
         public void exportTo(Path target){
             List<String[]> rows = new ArrayList<>();
-            rows.add(new String[]{"SKU", "Name", "Category", "Price", "Stock", "Low Stock At", "Available", "Description", "Image"});
+            rows.add(new String[]{"SKU", "Name", "Category", "Price", "Stock", "Low Stock At", "Available", "Description", "Image", "Sizes", "Flavors"});
             rows.addAll(toRows(items));
             new DataFile(target).writeRows(rows);
         }
@@ -800,6 +898,8 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                     if (error == null && low < 0) error = "Low stock level cannot be negative.";
                     if (error != null) throw new IllegalArgumentException(error);
                     String description = row.length > 7 ? row[7].trim() : "";
+                    String sizes = row.length > 9 ? Option.format(Option.parse("Size", row[9])) : null;
+                    String flavors = row.length > 10 ? Option.format(Option.parse("Flavor", row[10])) : null;
                     Product p = find(sku);
                     if (p == null) {
                         p = new Product(sku, row[1].trim(), description, category, price, stock, low, Boolean.parseBoolean(row[6].trim()));
@@ -816,6 +916,8 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                         updated++;
                     }
                     if (row.length > 8) p.setImage(row[8].trim());
+                    if (sizes != null) p.setSizes(sizes);
+                    if (flavors != null) p.setFlavors(flavors);
                 } catch (NumberFormatException ex) {
                     errors.add(where + "price, stock and low-stock level must be numbers.");
                 } catch (IllegalArgumentException ex) {
@@ -957,6 +1059,41 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return String.join(", ", names);
         }
 
+        /** Parses "Small, Medium +20, Large +35" into single-choice options of one group. */
+        public static List<Option> parse(String group, String text){
+            List<Option> result = new ArrayList<>();
+            if (text == null) return result;
+            for (String part : text.split(",")){
+                String item = part.trim();
+                if (item.isEmpty()) continue;
+                BigDecimal price = BigDecimal.ZERO;
+                int plus = item.lastIndexOf('+');
+                if (plus >= 0) {
+                    try {
+                        price = new BigDecimal(item.substring(plus + 1).trim());
+                    } catch (NumberFormatException ex) {
+                        throw new IllegalArgumentException(group + " \"" + item + "\": write extra cost like \"Large +30\".");
+                    }
+                    item = item.substring(0, plus).trim();
+                }
+                if (item.isEmpty()) throw new IllegalArgumentException(group + " names cannot be empty.");
+                if (price.signum() < 0) throw new IllegalArgumentException(group + " \"" + item + "\" cannot cost less than 0.");
+                for (Option o : result){
+                    if (o.getName().equalsIgnoreCase(item)) throw new IllegalArgumentException(group + " \"" + item + "\" is listed twice.");
+                }
+                result.add(new Option(group, Kind.ONE, item, price, Set.of()));
+            }
+            return result;
+        }
+
+        public static String format(List<Option> options){
+            List<String> parts = new ArrayList<>();
+            for (Option o : options){
+                parts.add(o.getName() + (o.getPrice().signum() == 0 ? "" : " +" + o.getPrice().stripTrailingZeros().toPlainString()));
+            }
+            return String.join(", ", parts);
+        }
+
         public static BigDecimal total(List<Option> options){
             BigDecimal total = BigDecimal.ZERO;
             for (Option o : options){
@@ -1013,6 +1150,16 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             for (Option o : items){
                 if (o.appliesTo(category)) groups.computeIfAbsent(o.getGroup(), k -> new ArrayList<>()).add(o);
             }
+            return groups;
+        }
+
+        /** Category options, with the product's own sizes replacing the category's and its flavors added. */
+        public Map<String, List<Option>> groupsFor(Product product){
+            Map<String, List<Option>> groups = groupsFor(product.getCategory());
+            List<Option> sizes = Option.parse("Size", product.getSizes());
+            List<Option> flavors = Option.parse("Flavor", product.getFlavors());
+            if (!sizes.isEmpty()) groups.put("Size", sizes);
+            if (!flavors.isEmpty()) groups.put("Flavor", flavors);
             return groups;
         }
     }

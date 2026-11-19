@@ -215,7 +215,7 @@ A shift is opened with the cash counted into the drawer at the first sale and cl
 
 ### Themes
 
-The project is **Java only**: there are no `.css` files. All styling is inline JavaFX styling (`setStyle`), applied by `Main/Styles.java`:
+The project is **Java only**: there are no `.css` files. All styling is inline JavaFX styling (`setStyle`), applied by the `Styles` class inside `Main/POSCAFE.java`:
 
 - Each style rule is one line of Java, e.g. `rule(is("btn-primary", ":hover"), "-fx-background-color: -accent-hover;")`, matched against a node's style classes, its state (hover, pressed, focused, selected, disabled) and its ancestors (an icon inside a selected chip).
 - `Styles` styles every node when it appears, restyles it when its classes or state change, and watches every new window, including dialogs, drop-downs, the date picker and tooltips.
@@ -259,9 +259,9 @@ Files from older versions still load: missing columns get sensible defaults, and
 
 ```
 src/main/java/
-  Main/POSCAFE.java          App start, navigation, shared UI helpers, CSV storage, Settings, Themes, dialogs
-  Main/Styles.java           All styling, as Java rules that set inline styles (no CSS files)
-  Main/Icons.java            Icon shapes (SVG path data) used by UI.icon
+  Main/POSCAFE.java          App start, navigation, shared UI helpers, CSV storage, Settings, Themes, dialogs;
+                             also Styles (all styling, no CSS files), Icons (SVG icon shapes), ImageCropper,
+                             ImageDropZone and PictureButton as nested classes
   Login/LogInScreen.java     Sign-in screen; Account, Role and AccountStore
   Setup/SetupScreen.java     First-time setup wizard and the Quick Guide
   Menu/MenuScreen.java       POS menu grid, search/scan, category chips, stock badge
@@ -274,8 +274,9 @@ src/main/java/
   Admin/SettingsScreen.java  Settings screen, theme picker, data tools, backups
 src/main/resources/
   fonts/, products/          Plus Jakarta Sans font, product pictures
-  icons/LICENSE.txt          Licence for the Material Symbols icon shapes in Icons.java
+  icons/LICENSE.txt          Licence for the Material Symbols icon shapes in POSCAFE.Icons
 src/test/java/               JUnit 5 tests
+docs/OOP-PILLARS.docx        Presentation script: the four pillars of OOP, screen by screen, with file:line citations
 ```
 
 ---

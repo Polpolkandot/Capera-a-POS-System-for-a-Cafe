@@ -51,6 +51,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
     private VBox totalRows;
     private CheckBox scPwdBox;
     private Button checkoutButton;
+    private Button clearButton;
     private Cart cart = new Cart();
     private Order.Type orderType = Order.Type.TAKEOUT;
 
@@ -93,6 +94,9 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
         checkoutButton = UI.button("payments", "Proceed to Checkout", "btn-primary", this::showPayment);
         checkoutButton.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(checkoutButton, Priority.ALWAYS);
+        clearButton = UI.button("delete", "Clear", "btn-danger", this::clearOrder);
+        clearButton.setAccessibleText("Clear all items from the current order");
 
         totalRows = new VBox(8);
         VBox totals = new VBox(8,
@@ -100,7 +104,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             totalRows,
             UI.divider(),
             UI.row(8, UI.label("Total", "title"), UI.spacer(), total),
-            checkoutButton);
+            UI.row(10, clearButton, checkoutButton));
 
         sidePanel = new VBox(14, new VBox(2, titleRow, orderNo), typeRow, UI.divider(), orderScroll, totals);
         sidePanel.getStyleClass().add("section");
@@ -144,7 +148,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
     }
 
     public void addProduct(Product product){
-        Map<String, List<Option>> groups = app.getOptions().groupsFor(product.getCategory());
+        Map<String, List<Option>> groups = app.getOptions().groupsFor(product);
         if (groups.isEmpty()) {
             cart.add(product);
         } else {
@@ -157,7 +161,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
     private void editLine(CartLine line){
         Product product = line.getProduct();
-        ItemChoice choice = itemDialog(product, app.getOptions().groupsFor(product.getCategory()), line);
+        ItemChoice choice = itemDialog(product, app.getOptions().groupsFor(product), line);
         if (choice == null) return;
         String problem = cart.update(line, choice.options(), choice.note(), choice.quantity());
         if (problem != null) Modal.error(app, "Can't update item", problem);
@@ -274,7 +278,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
     public void quickAdd(Product product){
         List<Option> defaults = new ArrayList<>();
-        for (List<Option> group : app.getOptions().groupsFor(product.getCategory()).values()){
+        for (List<Option> group : app.getOptions().groupsFor(product).values()){
             if (group.get(0).getKind() == Option.Kind.ONE) defaults.add(group.get(0));
         }
         cart.add(product, defaults, "");
@@ -314,6 +318,17 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         totalRows.getChildren().setAll(totalLines(preview));
         total.setText(Order.peso(preview.getTotal()));
         checkoutButton.setDisable(cart.isEmpty());
+        clearButton.setDisable(cart.isEmpty());
+    }
+
+    private void clearOrder(){
+        if (cart.isEmpty()) return;
+        int count = 0;
+        for (CartLine line : cart.getLines()) count += line.getQuantity();
+        if (!Modal.confirm(app, "delete", "Clear Order", "Remove everything from the current order",
+            "All " + count + " item" + (count == 1 ? "" : "s") + " will be removed from this order. This cannot be undone.", "Clear Order", true)) return;
+        cart.clear();
+        refresh();
     }
 
     private VBox makeLineRow(CartLine line){
@@ -342,9 +357,28 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         plus.setGraphic(UI.icon("add", 16));
         plus.setAccessibleText("One more");
         plus.setDisable(cart.quantityOf(line.getProduct().getSku()) >= line.getProduct().getStock());
-        Label qty = UI.label(String.valueOf(line.getQuantity()), "body-bold");
-        qty.setMinWidth(24);
+        TextField qty = new TextField(String.valueOf(line.getQuantity()));
+        qty.setTextFormatter(new javafx.scene.control.TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,4}") ? c : null));
+        qty.setPrefWidth(60);
+        qty.setMinWidth(60);
         qty.setAlignment(Pos.CENTER);
+        qty.setAccessibleText("Quantity of " + line.getProduct().getName());
+        boolean[] committed = {false};
+        Runnable commit = () -> {
+            String text = qty.getText().trim();
+            // committed stops a second run when the error dialog or refresh takes focus away
+            if (committed[0] || text.equals(String.valueOf(line.getQuantity()))) return;
+            committed[0] = true;
+            if (text.equals("0")) {
+                cart.remove(line);
+            } else if (!text.isEmpty()) {
+                String problem = cart.update(line, line.getOptions(), line.getNote(), Integer.parseInt(text));
+                if (problem != null) Modal.error(app, "Can't update item", problem);
+            }
+            refresh();
+        };
+        qty.setOnAction(e -> commit.run());
+        qty.focusedProperty().addListener((obs, was, now) -> { if (!now) commit.run(); });
 
         VBox row = new VBox(8, UI.row(8, name, UI.spacer(), lineTotal, edit, remove));
         row.setOnMouseClicked(e -> { if (e.getClickCount() == 2) editLine(line); });

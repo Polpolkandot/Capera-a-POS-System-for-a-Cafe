@@ -172,7 +172,8 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         heading("WELCOME", "Let's set up your POS", "This takes about two minutes. First, tell us about your business.");
         Label message = new Label();
         message.setWrapText(true);
-        VBox form = SettingsScreen.businessForm(app, message);
+        VBox form = SettingsScreen.businessForm(app, message, true);
+        VBox.setVgrow(form, Priority.ALWAYS);
         stepBody.getChildren().addAll(form, message);
         TextField nameField = (TextField) form.lookup(".text-field");
         validate = () -> {
@@ -183,7 +184,20 @@ public class SetupScreen extends Main.POSCAFE.Screen {
 
     private void themeStep(){
         heading("APPEARANCE", "Pick a look", "Click a theme to try it. It changes the whole system right away, and you can switch any time.");
-        stepBody.getChildren().add(SettingsScreen.themePicker(app, t -> {}));
+        // previews as big as the width allows (one row of 4), centred in the leftover height, with side margins
+        VBox themes = new VBox();
+        themes.setAlignment(Pos.CENTER);
+        themes.setPadding(new Insets(0, 40, 0, 40));
+        VBox.setVgrow(themes, Priority.ALWAYS);
+        double[] shown = {0};
+        themes.widthProperty().addListener((obs, old, now) -> {
+            // the row of 4 cards needs about 700px per 1x of scale; round down so it always fits
+            double scale = Math.max(0.6, Math.min(2.2, Math.floor((now.doubleValue() - 80) / 700 * 10) / 10));
+            if (scale == shown[0]) return;
+            shown[0] = scale;
+            themes.getChildren().setAll(SettingsScreen.themePicker(app, t -> {}, scale));
+        });
+        stepBody.getChildren().add(themes);
     }
 
     private void accountsStep(){
@@ -357,12 +371,14 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         TextField price = new TextField();
         price.setPromptText("0.00");
         TextField stock = new TextField("20");
+        InventoryScreen.VariationEditor sizes = new InventoryScreen.VariationEditor("Add size variations", "Size", "");
+        InventoryScreen.VariationEditor flavors = new InventoryScreen.VariationEditor("Add flavor variations", "Flavor", "");
         Label added = UI.label(menuCount(inventory), "muted", "small");
         added.setWrapText(true);
         Label message = UI.label("", "error-text");
         Button add = UI.button("add", "Add Product", "btn-ghost", () -> {
             loadCategories.run();
-            String problem = addProduct(inventory, name.getText(), category.getValue(), price.getText(), stock.getText());
+            String problem = addProduct(inventory, name.getText(), category.getValue(), price.getText(), stock.getText(), sizes.getText(), flavors.getText());
             if (problem != null) {
                 message.setText("⚠  " + problem);
                 return;
@@ -371,10 +387,13 @@ public class SetupScreen extends Main.POSCAFE.Screen {
             added.setText("Added " + name.getText().trim() + ". " + menuCount(inventory));
             name.clear();
             price.clear();
+            sizes.clear();
+            flavors.clear();
             name.requestFocus();
         });
         VBox products = new VBox(12, UI.label("QUICK ADD A PRODUCT", "eyebrow"),
             twoColumns(UI.field("Name", name), UI.field("Category", category), UI.field("Price (₱)", price), UI.field("Starting stock", stock)),
+            sizes, flavors,
             add, added, message);
         products.getStyleClass().add("inset");
         products.setPadding(new Insets(18));
@@ -390,7 +409,7 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         return n + (n == 1 ? " product" : " products") + " on the menu.";
     }
 
-    public static String addProduct(InventoryStore inventory, String name, Category category, String priceText, String stockText){
+    public static String addProduct(InventoryStore inventory, String name, Category category, String priceText, String stockText, String sizes, String flavors){
         if (category == null) return "Add a category first.";
         BigDecimal price;
         int stock;
@@ -405,7 +424,14 @@ public class SetupScreen extends Main.POSCAFE.Screen {
             return "Starting stock must be a whole number.";
         }
         String clean = name == null ? "" : name.trim();
-        return inventory.add(new Product(inventory.nextSku(category), clean, "", category, price, stock, Math.min(5, Math.max(0, stock / 4)), true));
+        Product product = new Product(inventory.nextSku(category), clean, "", category, price, stock, Math.min(5, Math.max(0, stock / 4)), true);
+        try {
+            product.setSizes(sizes);
+            product.setFlavors(flavors);
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+        return inventory.add(product);
     }
 
     private void tourStep(){

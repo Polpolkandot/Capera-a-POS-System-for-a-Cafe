@@ -1,0 +1,71 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #s11-ground { position: absolute; inset: 0; background: #f4ece3; }
+    #s11-word { position: absolute; left: 200px; top: 300px; font-size: 250px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; color: #2a1a12; white-space: nowrap; transform-origin: 0 50%; }
+    #s11-cap { position: absolute; left: 96px; top: 300px; width: 540px; color: #2a1a12; }
+    #s11-eyebrow { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #2a1a12; color: #fdf9f4;
+      font-size: 28px; font-weight: 700; letter-spacing: 0.05em; transform-origin: 0 50%; }
+    #s11-cap .t { position: absolute; left: 0; top: 80px; width: 540px; }
+    #s11-cap .title { font-size: 76px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.0; }
+    #s11-cap .title .w { display: inline-block; opacity: 0; }
+    #s11-cap .accent { color: #9a5f3a; }
+    #s11-cap .sub { margin-top: 26px; font-size: 34px; font-weight: 600; line-height: 1.22; color: #6e5a4e; opacity: 0; }
+    #s11-win { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    #s11-clip { position: relative; width: 1920px; height: 2100px; background: #1e120c; }
+    #s11-clip .shot { position: absolute; left: 0; top: 0; opacity: 0; }
+    .hl { position: absolute; border: 5px solid #f2a65a; border-radius: 14px; transform-origin: 0 50%; opacity: 0; }
+    .pin { position: absolute; padding: 12px 22px; border-radius: 16px; background: #fdf9f4; color: #1e120c; font-size: 30px;
+      font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; border: 3px solid #1e120c;
+      box-shadow: 0 12px 26px rgba(20,12,8,0.3); opacity: 0; transform-origin: 0 50%; }
+    .cursor { position: absolute; left: 0; top: 0; opacity: 0; }
+    .cursor svg { display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+    #s11-cursor-art { transform-origin: 3px 2px; }
+    #s11-iris { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="s11" data-width="1920" data-height="1080">
+    <div id="s11-ground"></div>
+    <div id="s11-word" data-layout-ignore>SETTINGS</div>
+    <div id="s11-cap" data-layout-allow-overlap>
+      <div id="s11-eyebrow">ADMIN · SETTINGS</div>
+      <div id="s11-t1" class="t"><div class="title"><span class="w">Back</span> <span class="w">up</span> <span class="w accent">everything</span></div></div><div id="s11-t2" class="t"><div class="title"><span class="w">System</span> <span class="w accent">info</span></div></div><div id="s11-t3" class="t"><div class="title"><span class="w">Four</span> <span class="w accent">themes</span></div></div>
+    </div>
+    <div id="s11-win" data-layout-allow-overflow><div id="s11-clip">
+<img id="s11-a" class="shot" src="assets/screens/12-settings-tall.jpg" alt="" style="width:1920px; height:2100px; opacity:1;" />
+    </div></div>
+    <div id="s11-marks" data-layout-allow-overlap></div>
+    <div id="s11-cursor" class="cursor"><div id="s11-cursor-art"><svg viewBox="0 0 24 24" width="54" height="54"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.6 20.3 L10.6 13.6 L16.8 13.6 Z" fill="#ffffff" stroke="#1e120c" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+    <div id="s11-iris" data-layout-ignore style="clip-path: circle(0px at 1128.07px 580.33px); background: #f4ece3;"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s11-word", {"opacity": 0, "scale": 1.5, "filter": "blur(16px)", "x": 0, "y": 0, "color": "#2a1a12"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.38, "ease": "expo.out"}, 0.02);
+    tl.to("#s11-word", {"scale": 1.44, "x": -130, "y": 330, "color": "rgba(42,26,18,0.07)", "duration": 0.6, "ease": "power3.inOut"}, 0.63);
+    tl.fromTo("#s11-eyebrow", {"opacity": 0, "scale": 0.6}, {"opacity": 1, "scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 0.15);
+    tl.set("#s11-clip", {"clipPath": "inset(0px 0px 1020px 0px round 37.38px)"}, 0);
+    tl.fromTo("#s11-win", {"x": 2200.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(37.38px)"}, {"x": 700.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "expo.out"}, 0.63);
+    tl.to("#s11-win", {"x": -847.8, "y": -302.6, "scale": 1.3115, "filter": "drop-shadow(0px 21.35px 30.5px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.to("#s11-clip", {"clipPath": "inset(307px 40px 1122px 1342px round 16.78px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.fromTo("#s11-t1 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 1.77);
+    tl.to("#s11-win", {"x": 212.6, "y": -871.5, "scale": 1.108, "filter": "drop-shadow(0px 25.27px 36.1px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 3.05);
+    tl.to("#s11-clip", {"clipPath": "inset(1319px 608px 420px 37px round 19.85px)", "duration": 0.62, "ease": "power3.inOut"}, 3.05);
+    tl.to("#s11-t1", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 3.05);
+    tl.fromTo("#s11-t2 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 3.13);
+    tl.to("#s11-win", {"x": 667.2, "y": -404.3, "scale": 0.8863, "filter": "drop-shadow(0px 31.59px 45.13px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.to("#s11-clip", {"clipPath": "inset(843px 608px 812px 37px round 24.82px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.to("#s11-t2", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 4.36);
+    tl.fromTo("#s11-t3 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 4.44);
+    tl.set("#s11-cursor", {"x": 1328.070588235294, "y": 750.3254901960784, "opacity": 0}, 4.91);
+    tl.to("#s11-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 4.91);
+    tl.to("#s11-cursor", {"x": 1128.070588235294, "y": 580.3254901960784, "duration": 0.45, "ease": "power3.inOut"}, 5.16);
+    tl.to("#s11-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 5.61);
+    tl.to("#s11-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 5.66);
+    tl.to("#s11-t3", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 5.66);
+    tl.to("#s11-iris", {"clipPath": "circle(2300px at 1128.07px 580.33px)", "duration": 0.5, "ease": "power3.in"}, 5.7);
+    window.__timelines["s11"] = tl;
+  </script>
+</template>

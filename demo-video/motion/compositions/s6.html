@@ -1,0 +1,88 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #s6-ground { position: absolute; inset: 0; background: #fbf6f0; }
+    #s6-word { position: absolute; left: 200px; top: 300px; font-size: 250px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; color: #2a1a12; white-space: nowrap; transform-origin: 0 50%; }
+    #s6-cap { position: absolute; left: 1290px; top: 300px; width: 540px; color: #2a1a12; }
+    #s6-eyebrow { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #2a1a12; color: #fdf9f4;
+      font-size: 28px; font-weight: 700; letter-spacing: 0.05em; transform-origin: 0 50%; }
+    #s6-cap .t { position: absolute; left: 0; top: 80px; width: 540px; }
+    #s6-cap .title { font-size: 76px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.0; }
+    #s6-cap .title .w { display: inline-block; opacity: 0; }
+    #s6-cap .accent { color: #9a5f3a; }
+    #s6-cap .sub { margin-top: 26px; font-size: 34px; font-weight: 600; line-height: 1.22; color: #6e5a4e; opacity: 0; }
+    #s6-win { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    #s6-clip { position: relative; width: 1920px; height: 1875px; background: #1e120c; }
+    #s6-clip .shot { position: absolute; left: 0; top: 0; opacity: 0; }
+    .hl { position: absolute; border: 5px solid #f2a65a; border-radius: 14px; transform-origin: 0 50%; opacity: 0; }
+    .pin { position: absolute; padding: 12px 22px; border-radius: 16px; background: #fdf9f4; color: #1e120c; font-size: 30px;
+      font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; border: 3px solid #1e120c;
+      box-shadow: 0 12px 26px rgba(20,12,8,0.3); opacity: 0; transform-origin: 0 50%; }
+    .cursor { position: absolute; left: 0; top: 0; opacity: 0; }
+    .cursor svg { display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+    #s6-cursor-art { transform-origin: 3px 2px; }
+    #s6-iris { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="s6" data-width="1920" data-height="1080">
+    <div id="s6-ground"></div>
+    <div id="s6-word" data-layout-ignore>MORE</div>
+    <div id="s6-cap" data-layout-allow-overlap>
+      <div id="s6-eyebrow">STAFF · MORE</div>
+      <div id="s6-t1" class="t"><div class="title"><span class="w">Your</span> <span class="w accent">photo</span></div></div><div id="s6-t2" class="t"><div class="title"><span class="w">Pick</span> <span class="w">a</span> <span class="w accent">theme</span></div></div><div id="s6-t3" class="t"><div class="title"><span class="w">Printer</span> <span class="w accent">status</span></div></div>
+    </div>
+    <div id="s6-win" data-layout-allow-overflow><div id="s6-clip">
+<img id="s6-a" class="shot" src="assets/screens/07-more-tall.jpg" alt="" style="width:1920px; height:1875px; opacity:1;" />
+<img id="s6-b" class="shot" src="assets/screens/07-picture-set.jpg" alt="" style="width:1920px; height:1080px;" />
+<img id="s6-c" class="shot" src="assets/screens/07-more-latte-tall.jpg" alt="" style="width:1920px; height:1875px;" />
+    </div></div>
+    <div id="s6-marks" data-layout-allow-overlap></div>
+    <div id="s6-cursor" class="cursor"><div id="s6-cursor-art"><svg viewBox="0 0 24 24" width="54" height="54"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.6 20.3 L10.6 13.6 L16.8 13.6 Z" fill="#ffffff" stroke="#1e120c" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+    <div id="s6-iris" data-layout-ignore style="clip-path: circle(0px at 1190px 778px); background: #2a1810;"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s6-word", {"opacity": 0, "scale": 1.5, "filter": "blur(16px)", "x": 0, "y": 0, "color": "#2a1a12"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.38, "ease": "expo.out"}, 0.02);
+    tl.to("#s6-word", {"scale": 1.44, "x": 560, "y": 330, "color": "rgba(42,26,18,0.07)", "duration": 0.6, "ease": "power3.inOut"}, 0.63);
+    tl.fromTo("#s6-eyebrow", {"opacity": 0, "scale": 0.6}, {"opacity": 1, "scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 0.15);
+    tl.set("#s6-clip", {"clipPath": "inset(0px 0px 795px 0px round 37.38px)"}, 0);
+    tl.fromTo("#s6-win", {"x": -1410.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(37.38px)"}, {"x": 90.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "expo.out"}, 0.63);
+    tl.to("#s6-win", {"x": -558.8, "y": -142.8, "scale": 1.2644, "filter": "drop-shadow(0px 22.15px 31.64px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.to("#s6-clip", {"clipPath": "inset(192px 646px 987px 646px round 17.4px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.fromTo("#s6-b", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 1.69);
+    tl.to("#s6-a", {"opacity": 0, "duration": 0.1, "ease": "none"}, 1.85);
+    tl.fromTo("#s6-t1 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 1.77);
+    tl.to("#s6-win", {"x": 58.1, "y": -391.5, "scale": 0.8863, "filter": "drop-shadow(0px 31.59px 45.13px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 2.9);
+    tl.to("#s6-clip", {"clipPath": "inset(826px 609px 599px 36px round 24.82px)", "duration": 0.62, "ease": "power3.inOut"}, 2.9);
+    tl.fromTo("#s6-a", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 2.9);
+    tl.to("#s6-b", {"opacity": 0, "duration": 0.1, "ease": "none"}, 3.06);
+    tl.to("#s6-t1", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 2.9);
+    tl.fromTo("#s6-t2 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 2.98);
+    tl.to("#s6-win", {"x": -2569.0, "y": -440.0, "scale": 2.0, "filter": "drop-shadow(0px 14px 20px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 4.26);
+    tl.to("#s6-clip", {"clipPath": "inset(305px 38px 1200px 1342px round 11px)", "duration": 0.62, "ease": "power3.inOut"}, 4.26);
+    tl.to("#s6-t2", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 4.26);
+    tl.fromTo("#s6-t3 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 4.34);
+    tl.to("#s6-win", {"x": -2400.0, "y": 670.0, "scale": 2.0, "filter": "drop-shadow(0px 14px 20px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "power3.inOut"}, 5.23);
+    tl.to("#s6-clip", {"clipPath": "inset(0px 0px 1755px 1440px round 11px)", "duration": 0.55, "ease": "power3.inOut"}, 5.23);
+    tl.set("#s6-cursor", {"x": 718.956862745098, "y": 748.9960784313726, "opacity": 0}, 2.78);
+    tl.to("#s6-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 2.78);
+    tl.to("#s6-cursor", {"x": 518.956862745098, "y": 578.9960784313726, "duration": 0.45, "ease": "power3.inOut"}, 3.03);
+    tl.to("#s6-cursor", {"opacity": 0, "duration": 0.2, "ease": "none"}, 3.98);
+    tl.to("#s6-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 3.48);
+    tl.to("#s6-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 3.53);
+    tl.set("#s6-cursor", {"x": 1390.0, "y": 948.0, "opacity": 0}, 5.11);
+    tl.to("#s6-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 5.11);
+    tl.to("#s6-cursor", {"x": 1190.0, "y": 778.0, "duration": 0.45, "ease": "power3.inOut"}, 5.36);
+    tl.to("#s6-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 5.81);
+    tl.to("#s6-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 5.86);
+    tl.to("#s6-t3", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 5.86);
+    tl.to("#s6-iris", {"clipPath": "circle(2300px at 1190px 778px)", "duration": 0.415, "ease": "power3.in"}, 5.9);
+    tl.fromTo("#s6-c", {"opacity": 0}, {"opacity": 1, "duration": 0.3, "ease": "power2.inOut", "immediateRender": false}, 3.58);
+    tl.to("#s6-a", {"opacity": 0, "duration": 0.1}, 3.88);
+    tl.to("#s6-ground", {"backgroundColor": "#f4ece3", "duration": 0.4, "ease": "power2.inOut"}, 3.58);
+    window.__timelines["s6"] = tl;
+  </script>
+</template>

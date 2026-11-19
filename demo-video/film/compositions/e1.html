@@ -1,0 +1,38 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #e1-ground { position: absolute; inset: 0; background: #1e120c; }
+    #e1-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fdf9f4; }
+    #e1-logo { width: 900px; height: auto; background: #ffffff; border-radius: 34px; padding: 18px 50px; box-shadow: 0 30px 70px rgba(0,0,0,0.5); }
+    #e1-bar { width: 900px; height: 10px; margin-top: 26px; border-radius: 10px; background: #f7d9c4; transform-origin: 0 50%; }
+    #e1-tag { margin-top: 46px; font-size: 76px; font-weight: 800; letter-spacing: -0.03em; }
+    #e1-tag .w { display: inline-block; }
+    #e1-tag .accent { color: #f7d9c4; }
+    #e1-sub { margin-top: 18px; font-size: 34px; font-weight: 600; color: rgba(253, 249, 244, 0.7); }
+    #e1-sub .w { display: inline-block; }
+    #e1-credit { position: absolute; left: 0; right: 0; bottom: 70px; text-align: center; font-size: 28px; font-weight: 600; color: rgba(253, 249, 244, 0.55); }
+  </style>
+  <div id="root" data-composition-id="e1" data-width="1920" data-height="1080">
+    <div id="e1-ground"></div>
+    <div id="e1-card">
+      <img id="e1-logo" src="assets/logo.png" alt="CaPera logo" />
+      <div id="e1-bar"></div>
+      <div id="e1-tag"><span class="w">Runs</span> <span class="w">your</span> <span class="w">café.</span> <span class="w accent">Offline.</span></div>
+      <div id="e1-sub"><span class="w">Staff</span> <span class="w">app</span> <span class="w">·</span> <span class="w">Admin</span> <span class="w">app</span> <span class="w">·</span> <span class="w">everything</span> <span class="w">saved</span> <span class="w">on</span> <span class="w">your</span> <span class="w">own</span> <span class="w">computer</span></div>
+    </div>
+    <div id="e1-credit">Music: “Red Moonlight (Radio Edit)” by Pokki DJ, CC BY 3.0 (Jamendo) · Photos: Unsplash and Wikimedia Commons, CC0 / public domain</div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#e1-ground", {backgroundColor: "#1e120c"}, {backgroundColor: "#1e120c", duration: 0.3}, 0);
+    tl.fromTo("#e1-logo", {scale: 2.2, opacity: 0, filter: "blur(16px)", rotation: -6}, {scale: 1, opacity: 1, filter: "blur(0px)", rotation: 0, duration: 0.5, ease: "expo.out"}, 0.968);
+    tl.fromTo("#e1-tag .w", {opacity: 0, scale: 1.4, filter: "blur(10px)"}, {opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.22, ease: "expo.out", stagger: 0.242}, 1.935);
+    tl.fromTo("#e1-sub .w", {opacity: 0, filter: "blur(6px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.13, stagger: 0.05, ease: "power2.out"}, 3.871);
+    tl.fromTo("#e1-credit", {opacity: 0}, {opacity: 1, duration: 0.4}, 2.419);
+    tl.fromTo("#e1-bar", {scaleX: 0}, {scaleX: 1, duration: 0.5, ease: "expo.out"}, 0.968);
+    window.__timelines["e1"] = tl;
+  </script>
+</template>

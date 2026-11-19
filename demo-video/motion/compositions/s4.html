@@ -1,0 +1,85 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #s4-ground { position: absolute; inset: 0; background: #efe4d8; }
+    #s4-word { position: absolute; left: 200px; top: 300px; font-size: 250px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; color: #2a1a12; white-space: nowrap; transform-origin: 0 50%; }
+    #s4-cap { position: absolute; left: 1290px; top: 300px; width: 540px; color: #2a1a12; }
+    #s4-eyebrow { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #2a1a12; color: #fdf9f4;
+      font-size: 28px; font-weight: 700; letter-spacing: 0.05em; transform-origin: 0 50%; }
+    #s4-cap .t { position: absolute; left: 0; top: 80px; width: 540px; }
+    #s4-cap .title { font-size: 76px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.0; }
+    #s4-cap .title .w { display: inline-block; opacity: 0; }
+    #s4-cap .accent { color: #9a5f3a; }
+    #s4-cap .sub { margin-top: 26px; font-size: 34px; font-weight: 600; line-height: 1.22; color: #6e5a4e; opacity: 0; }
+    #s4-win { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    #s4-clip { position: relative; width: 1920px; height: 1080px; background: #1e120c; }
+    #s4-clip .shot { position: absolute; left: 0; top: 0; opacity: 0; }
+    .hl { position: absolute; border: 5px solid #f2a65a; border-radius: 14px; transform-origin: 0 50%; opacity: 0; }
+    .pin { position: absolute; padding: 12px 22px; border-radius: 16px; background: #fdf9f4; color: #1e120c; font-size: 30px;
+      font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; border: 3px solid #1e120c;
+      box-shadow: 0 12px 26px rgba(20,12,8,0.3); opacity: 0; transform-origin: 0 50%; }
+    .cursor { position: absolute; left: 0; top: 0; opacity: 0; }
+    .cursor svg { display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+    #s4-cursor-art { transform-origin: 3px 2px; }
+    #s4-iris { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="s4" data-width="1920" data-height="1080">
+    <div id="s4-ground"></div>
+    <div id="s4-word" data-layout-ignore>PAY</div>
+    <div id="s4-cap" data-layout-allow-overlap>
+      <div id="s4-eyebrow">STAFF · CHECKOUT</div>
+      <div id="s4-t1" class="t"><div class="title"><span class="w">Quick</span> <span class="w accent">cash</span> <span class="w">buttons</span></div></div><div id="s4-t2" class="t"><div class="title"><span class="w">Change,</span> <span class="w accent">worked</span> <span class="w">out</span></div></div><div id="s4-t3" class="t"><div class="title"><span class="w">Payment</span> <span class="w accent">complete</span></div></div><div id="s4-t4" class="t"><div class="title"><span class="w">A</span> <span class="w">real</span> <span class="w accent">receipt</span></div></div>
+    </div>
+    <div id="s4-win" data-layout-allow-overflow><div id="s4-clip">
+<img id="s4-a" class="shot" src="assets/screens/04-payment.jpg" alt="" style="width:1920px; height:1080px; opacity:1;" />
+<img id="s4-b" class="shot" src="assets/screens/04-payment-done.jpg" alt="" style="width:1920px; height:1080px;" />
+<img id="s4-c" class="shot" src="assets/screens/04-receipt.jpg" alt="" style="width:1920px; height:1080px;" />
+    </div></div>
+    <div id="s4-marks" data-layout-allow-overlap><div id="s4-h1-0" class="hl" style="left:472.09px; top:674.79px; width:149.08px; height:60.16px;"></div></div>
+    <div id="s4-cursor" class="cursor"><div id="s4-cursor-art"><svg viewBox="0 0 24 24" width="54" height="54"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.6 20.3 L10.6 13.6 L16.8 13.6 Z" fill="#ffffff" stroke="#1e120c" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+    <div id="s4-iris" data-layout-ignore style="clip-path: circle(0px at 367.2px 762.47px); background: #f7d9c4;"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s4-word", {"opacity": 0, "scale": 1.5, "filter": "blur(16px)", "x": 0, "y": 0, "color": "#2a1a12"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.38, "ease": "expo.out"}, 0.02);
+    tl.to("#s4-word", {"scale": 1.44, "x": 560, "y": 330, "color": "rgba(42,26,18,0.07)", "duration": 0.6, "ease": "power3.inOut"}, 0.63);
+    tl.fromTo("#s4-eyebrow", {"opacity": 0, "scale": 0.6}, {"opacity": 1, "scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 0.15);
+    tl.set("#s4-clip", {"clipPath": "inset(0px 0px 0px 0px round 37.38px)"}, 0);
+    tl.fromTo("#s4-win", {"x": -1410.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(37.38px)"}, {"x": 90.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "expo.out"}, 0.63);
+    tl.to("#s4-win", {"x": 56.7, "y": 192.7, "scale": 0.9262, "filter": "drop-shadow(0px 30.23px 43.19px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 1.6);
+    tl.to("#s4-clip", {"clipPath": "inset(150px 664px 480px 36px round 23.75px)", "duration": 0.62, "ease": "power3.inOut"}, 1.6);
+    tl.fromTo("#s4-t1 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 1.68);
+    tl.fromTo("#s4-h1-0", {"opacity": 1, "scaleX": 0}, {"opacity": 1, "scaleX": 1, "duration": 0.3, "ease": "expo.out"}, 2.08);
+    tl.to("#s4-h1-0", {"opacity": 0, "duration": 0.12, "ease": "none"}, 2.9);
+    tl.to("#s4-win", {"x": 32.1, "y": -256.8, "scale": 0.9658, "filter": "drop-shadow(0px 28.99px 41.42px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 2.95);
+    tl.to("#s4-clip", {"clipPath": "inset(630px 690px 60px 60px round 22.78px)", "duration": 0.62, "ease": "power3.inOut"}, 2.95);
+    tl.to("#s4-t1", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 2.95);
+    tl.fromTo("#s4-t2 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 3.03);
+    tl.to("#s4-win", {"x": -408.7, "y": -60.5, "scale": 1.1069, "filter": "drop-shadow(0px 25.3px 36.14px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.to("#s4-clip", {"clipPath": "inset(145px 614px 140px 616px round 19.88px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.fromTo("#s4-b", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 4.36);
+    tl.to("#s4-a", {"opacity": 0, "duration": 0.1, "ease": "none"}, 4.52);
+    tl.to("#s4-t2", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 4.36);
+    tl.fromTo("#s4-t3 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 4.44);
+    tl.to("#s4-win", {"x": -693.3, "y": -245.2, "scale": 1.4148, "filter": "drop-shadow(0px 19.79px 28.27px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 5.81);
+    tl.to("#s4-clip", {"clipPath": "inset(244px 756px 214px 742px round 15.55px)", "duration": 0.62, "ease": "power3.inOut"}, 5.81);
+    tl.fromTo("#s4-c", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 5.81);
+    tl.to("#s4-b", {"opacity": 0, "duration": 0.1, "ease": "none"}, 5.97);
+    tl.to("#s4-t3", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 5.81);
+    tl.fromTo("#s4-t4 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 5.89);
+    tl.to("#s4-win", {"x": -1040.0, "y": -872.5, "scale": 1.7656, "filter": "drop-shadow(0px 15.86px 22.65px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "power3.inOut"}, 7.21);
+    tl.to("#s4-clip", {"clipPath": "inset(600px 640px 80px 640px round 12.46px)", "duration": 0.55, "ease": "power3.inOut"}, 7.21);
+    tl.set("#s4-cursor", {"x": 567.203125, "y": 932.46875, "opacity": 0}, 7.09);
+    tl.to("#s4-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 7.09);
+    tl.to("#s4-cursor", {"x": 367.203125, "y": 762.46875, "duration": 0.45, "ease": "power3.inOut"}, 7.34);
+    tl.to("#s4-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 7.79);
+    tl.to("#s4-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 7.84);
+    tl.to("#s4-t4", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 7.84);
+    tl.to("#s4-iris", {"clipPath": "circle(2300px at 367.2px 762.47px)", "duration": 0.367, "ease": "power3.in"}, 7.88);
+    window.__timelines["s4"] = tl;
+  </script>
+</template>

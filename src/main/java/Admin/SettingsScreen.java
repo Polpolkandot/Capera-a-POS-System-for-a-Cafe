@@ -37,7 +37,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -89,6 +88,11 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
     }
 
     public static VBox businessForm(POSCAFE app, Label message){
+        return businessForm(app, message, false);
+    }
+
+    /** large: the setup wizard's layout, with a big logo centred in the space under the name. */
+    public static VBox businessForm(POSCAFE app, Label message, boolean large){
         Settings settings = app.getSettings();
         TextField name = new TextField(settings.getBusinessName());
         name.setPromptText("e.g. Kape ni Juan");
@@ -101,31 +105,18 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         name.setOnAction(e -> saveName.fire());
         HBox.setHgrow(name, Priority.ALWAYS);
 
-        StackPane logoHolder = new StackPane(app.logoView(72));
-        Runnable showLogo = () -> logoHolder.getChildren().setAll(app.logoView(72));
-        Button choose = UI.button("edit", "Choose Logo…", "btn-ghost", () -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Choose your logo");
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
-            File file = chooser.showOpenDialog(app.getStage());
-            if (file == null) return;
-            try {
-                settings.setLogo(file.toPath());
-                showLogo.run();
-                app.refreshBranding();
-                say(message, "Logo updated.", true);
-            } catch (IllegalArgumentException | UncheckedIOException ex) {
-                say(message, ex.getMessage(), false);
-            }
-        });
-        Button reset = UI.button("Use Default", "btn-ghost", () -> {
-            settings.clearLogo();
-            showLogo.run();
-            app.refreshBranding();
-            say(message, "Back to the default logo.", true);
-        });
-        VBox logoText = new VBox(4, UI.label("Logo", "field-label"), UI.label("Square PNG or JPG works best. It is shown in a circle.", "muted", "small"), UI.row(8, choose, reset));
-        return new VBox(16, UI.field("Business name", UI.row(8, name, saveName)), UI.row(16, logoHolder, logoText));
+        Main.POSCAFE.PictureButton logo = new Main.POSCAFE.PictureButton(app, "Logo", app::logoView, settings::hasCustomLogo, settings::setLogo, settings::clearLogo, "Use Default", large ? 260 : 72);
+        VBox logoText = new VBox(4, UI.label("Logo", "field-label"), UI.label("Click the logo to change it. It is shown in a circle.", "muted", "small"));
+        if (large) {
+            logoText.setAlignment(Pos.CENTER);
+            VBox logoArea = new VBox(16, logo, logoText);
+            logoArea.setAlignment(Pos.CENTER);
+            VBox.setVgrow(logoArea, Priority.ALWAYS);
+            VBox form = new VBox(16, UI.field("Business name", UI.row(8, name, saveName)), logoArea);
+            VBox.setVgrow(form, Priority.ALWAYS);
+            return form;
+        }
+        return new VBox(16, UI.field("Business name", UI.row(8, name, saveName)), UI.row(16, logo, logoText));
     }
 
     private VBox buildTheme(){
@@ -135,8 +126,13 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
     }
 
     public static GridPane themePicker(POSCAFE app, Consumer<Theme> onPick){
+        return themePicker(app, onPick, 1);
+    }
+
+    /** One row of theme cards; scale enlarges the mini screen previews (the setup wizard uses a bigger one). */
+    public static GridPane themePicker(POSCAFE app, Consumer<Theme> onPick, double scale){
         GridPane grid = new GridPane();
-        grid.setHgap(12);
+        grid.setHgap(12 * scale);
         Theme[] themes = Theme.values();
         for (int i = 0; i < themes.length; i++){
             ColumnConstraints quarter = new ColumnConstraints();
@@ -148,9 +144,9 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
             Theme theme = themes[i];
             Region dot = new Region();
             dot.getStyleClass().add("check-dot");
-            VBox card = new VBox(8, mockup(theme), UI.row(8, dot, UI.label(theme.getLabel(), "body-bold")));
+            VBox card = new VBox(8, mockup(theme, scale), UI.row(8, dot, UI.label(theme.getLabel(), "body-bold")));
             javafx.scene.control.Tooltip.install(card, new javafx.scene.control.Tooltip(theme.getDescription()));
-            card.setPadding(new Insets(10));
+            card.setPadding(new Insets(10 * scale));
             card.setMaxWidth(Double.MAX_VALUE);
             card.setAccessibleText(theme.getLabel() + " theme. " + theme.getDescription());
             group.add(card, () -> {
@@ -163,44 +159,44 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return grid;
     }
 
-    private static VBox mockup(Theme t){
-        HBox top = new HBox(5, block(t.accent, 9, 9, 999, 1), block(t.text, 34, 5, 3, 0.85), UI.spacer(), block(t.text, 16, 5, 3, 0.35));
+    private static VBox mockup(Theme t, double k){
+        HBox top = new HBox(5 * k, block(k, t.accent, 9, 9, 999, 1), block(k, t.text, 34, 5, 3, 0.85), UI.spacer(), block(k, t.text, 16, 5, 3, 0.35));
         top.setAlignment(Pos.CENTER_LEFT);
-        top.setPadding(new Insets(5));
-        top.setStyle(bg(t.card, 6));
+        top.setPadding(new Insets(5 * k));
+        top.setStyle(bg(t.card, 6 * k));
 
-        HBox tiles = new HBox(4);
+        HBox tiles = new HBox(4 * k);
         for (int i = 0; i < 3; i++){
-            Region art = block(t.accent, 0, 14, 4, 0.22);
+            Region art = block(k, t.accent, 0, 14, 4, 0.22);
             art.setMaxWidth(Double.MAX_VALUE);
-            VBox tile = new VBox(3, art, block(t.text, 18, 4, 2, 0.8), UI.row(2, block(t.accent, 12, 4, 2, 1), UI.spacer(), block(t.accent, 8, 6, 999, 1)));
-            tile.setPadding(new Insets(4));
-            tile.setStyle(bg(t.card, 5));
+            VBox tile = new VBox(3 * k, art, block(k, t.text, 18, 4, 2, 0.8), UI.row(2 * k, block(k, t.accent, 12, 4, 2, 1), UI.spacer(), block(k, t.accent, 8, 6, 999, 1)));
+            tile.setPadding(new Insets(4 * k));
+            tile.setStyle(bg(t.card, 5 * k));
             tile.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(tile, Priority.ALWAYS);
             tiles.getChildren().add(tile);
         }
-        Region pay = block(t.accent, 0, 7, 999, 1);
+        Region pay = block(k, t.accent, 0, 7, 999, 1);
         pay.setMaxWidth(Double.MAX_VALUE);
-        VBox order = new VBox(3, block(t.text, 22, 4, 2, 0.85), block(t.text, 16, 3, 2, 0.35), UI.spacer(), pay);
-        order.setPadding(new Insets(4));
-        order.setStyle(bg(t.card, 5));
-        order.setPrefWidth(36);
-        order.setMinWidth(30);
-        HBox body = new HBox(4, tiles, order);
+        VBox order = new VBox(3 * k, block(k, t.text, 22, 4, 2, 0.85), block(k, t.text, 16, 3, 2, 0.35), UI.spacer(), pay);
+        order.setPadding(new Insets(4 * k));
+        order.setStyle(bg(t.card, 5 * k));
+        order.setPrefWidth(36 * k);
+        order.setMinWidth(30 * k);
+        HBox body = new HBox(4 * k, tiles, order);
         HBox.setHgrow(tiles, Priority.ALWAYS);
 
-        HBox nav = new HBox(4, block(t.accent, 12, 5, 999, 1), block(t.text, 8, 3, 2, 0.4), block(t.text, 8, 3, 2, 0.4));
+        HBox nav = new HBox(4 * k, block(k, t.accent, 12, 5, 999, 1), block(k, t.text, 8, 3, 2, 0.4), block(k, t.text, 8, 3, 2, 0.4));
         nav.setAlignment(Pos.CENTER);
-        nav.setPadding(new Insets(3, 5, 3, 5));
+        nav.setPadding(new Insets(3 * k, 5 * k, 3 * k, 5 * k));
         nav.setStyle(bg(t.card, 999));
         nav.setMaxWidth(Region.USE_PREF_SIZE);
         HBox navRow = new HBox(nav);
         navRow.setAlignment(Pos.CENTER);
 
-        VBox frame = new VBox(4, top, body, navRow);
-        frame.setPadding(new Insets(6));
-        frame.setStyle(bg(t.background, 10) + "-fx-border-color: rgba(128,128,128,0.25); -fx-border-radius: 10;");
+        VBox frame = new VBox(4 * k, top, body, navRow);
+        frame.setPadding(new Insets(6 * k));
+        frame.setStyle(bg(t.background, 10 * k) + "-fx-border-color: rgba(128,128,128,0.25); -fx-border-radius: " + 10 * k + ";");
         return frame;
     }
 
@@ -208,7 +204,10 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return "-fx-background-color: " + color + "; -fx-background-radius: " + radius + ";";
     }
 
-    private static Region block(String color, double w, double h, double radius, double opacity){
+    private static Region block(double k, String color, double w, double h, double radius, double opacity){
+        w *= k;
+        h *= k;
+        radius = radius == 999 ? 999 : radius * k;
         Region r = new Region();
         if (w > 0) r.setMinWidth(w);
         r.setPrefSize(w, h);

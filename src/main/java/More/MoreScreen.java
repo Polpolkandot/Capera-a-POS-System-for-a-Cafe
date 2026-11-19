@@ -9,13 +9,10 @@ import Main.POSCAFE.Modal;
 import Main.POSCAFE.UI;
 import Main.POSCAFE;
 import Setup.SetupScreen;
-import java.io.File;
-import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -24,10 +21,7 @@ import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.control.Tooltip;
-import javafx.stage.FileChooser;
 
 public class MoreScreen extends Main.POSCAFE.Screen {
     @Override
@@ -63,19 +57,9 @@ public class MoreScreen extends Main.POSCAFE.Screen {
     private VBox buildProfile(){
         Account me = app.getCurrentUser();
         String name = me.getUsername();
-        Label pencil = new Label();
-        pencil.setGraphic(UI.icon("edit", 22));
-        pencil.setMinSize(72, 72);
-        pencil.setMaxSize(72, 72);
-        pencil.setAlignment(Pos.CENTER);
-        pencil.setStyle("-fx-background-color: rgba(0, 0, 0, 0.55); -fx-background-radius: 999;");
-        Button avatar = new Button();
-        avatar.setGraphic(new StackPane(app.avatarView(name, 72), pencil));
-        avatar.setStyle("-fx-background-color: transparent; -fx-padding: 0; -fx-background-radius: 999;");
-        avatar.setAccessibleText("Change profile picture");
-        avatar.setTooltip(new Tooltip("Change profile picture"));
-        pencil.visibleProperty().bind(avatar.hoverProperty().or(avatar.focusedProperty()));
-        avatar.setOnAction(e -> changePicture());
+        Main.POSCAFE.PictureButton avatar = new Main.POSCAFE.PictureButton(app, "Profile Picture", size -> app.avatarView(name, size),
+            () -> app.getSettings().getAvatarUrl(name) != null, file -> app.getSettings().setAvatar(name, file),
+            () -> app.getSettings().clearAvatar(name), "Remove");
         VBox who = new VBox(4, UI.label(name, "headline"), UI.label("STAFF", "badge", "badge-sage"));
         Button password = UI.button("edit", "Change Password", "btn-ghost", this::changePassword);
         HBox top = UI.row(16, avatar, who, UI.spacer(), password);
@@ -102,49 +86,6 @@ public class MoreScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    private void changePicture(){
-        String name = app.getCurrentUser().getUsername();
-        VBox body = new VBox(16);
-        Modal modal = new Modal(app, body, 420);
-        StackPane preview = new StackPane(app.avatarView(name, 120));
-        Label message = UI.label("", "error-text");
-        message.setWrapText(true);
-        Button remove = UI.button("delete", "Remove", "btn-ghost", () -> {});
-        remove.setDisable(app.getSettings().getAvatarUrl(name) == null);
-        Runnable changed = () -> {
-            preview.getChildren().setAll(app.avatarView(name, 120));
-            remove.setDisable(app.getSettings().getAvatarUrl(name) == null);
-            message.setText("");
-        };
-        Button choose = UI.button("edit", "Choose Picture…", "btn-ghost", () -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Choose a profile picture");
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
-            File file = chooser.showOpenDialog(app.getStage());
-            if (file == null) return;
-            try {
-                app.getSettings().setAvatar(name, file.toPath());
-                changed.run();
-            } catch (IllegalArgumentException | UncheckedIOException ex) {
-                message.setText("\u26a0  " + ex.getMessage());
-            }
-        });
-        remove.setOnAction(e -> {
-            app.getSettings().clearAvatar(name);
-            changed.run();
-        });
-        Button done = UI.button("Done", "btn-primary", () -> modal.close(true));
-        done.setDefaultButton(true);
-        HBox actions = UI.row(8, choose, remove);
-        actions.setAlignment(Pos.CENTER);
-        body.getChildren().addAll(
-            Modal.header("badge", "Profile Picture", "Square pictures work best. It is shown in a circle.", false),
-            preview, actions, message, Modal.buttons(done));
-        modal.showAndWait();
-        app.refreshBranding();
-        app.showMoreScreen();
-    }
-
     private void changePassword(){
         VBox body = new VBox(16);
         Modal modal = new Modal(app, body, 440);
@@ -162,6 +103,8 @@ public class MoreScreen extends Main.POSCAFE.Screen {
                 error.setText("⚠  The new passwords do not match.");
                 return;
             }
+            if (!Modal.confirm(app, "edit", "Change Password?", "For " + app.getCurrentUser().getUsername(),
+                "You will need the new password the next time you sign in.", "Change Password", false)) return;
             String problem = app.changePassword(current.getText(), next.getText());
             if (problem != null) {
                 error.setText("⚠  " + problem);

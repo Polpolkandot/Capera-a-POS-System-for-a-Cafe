@@ -82,6 +82,8 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
             Button reset = UI.button("edit", "Reset PIN", "btn-primary", () -> resetPassword(account));
             reset.setDisable(account == null);
             Button dismiss = UI.button("Dismiss", "btn-ghost", () -> {
+                if (!Modal.confirm(app, "close", "Dismiss Request", "Password reset for " + r.username(),
+                    r.username() + "'s request will be deleted and their password stays the same. They will have to ask again.", "Dismiss Request", true)) return;
                 app.getResetRequests().resolve(r.username());
                 app.showAccountsScreen();
             });
@@ -108,7 +110,11 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
 
         messageLabel.setWrapText(true);
         Button create = UI.button("person_add", "Add Account", "btn-primary", () -> {
-            String error = accounts.add(usernameInput.getText().trim(), pinInput.getText(), roleInput.getValue());
+            String username = usernameInput.getText().trim();
+            // blank input skips the prompt so add() can explain what's missing
+            if (!username.isEmpty() && !Modal.confirm(app, "person_add", "Add Account?", null,
+                "Create a " + roleInput.getValue().getLabel().toLowerCase() + " account for \"" + username + "\"?", "Add Account", false)) return;
+            String error = accounts.add(username, pinInput.getText(), roleInput.getValue());
             if (error != null) {
                 showMessage(error, false);
                 return;
@@ -151,6 +157,8 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
             Label role = UI.label(account.isAdmin() ? "ADMIN" : "STAFF", "badge", account.isAdmin() ? "badge-amber" : "badge-sage");
             Button reset = UI.button("edit", "Reset PIN", "btn-ghost", () -> resetPassword(account));
             Button remove = UI.button("delete", "Remove", "btn-danger", () -> {
+                if (!Modal.confirm(app, "delete", "Remove Account", "Remove " + name + " from this register",
+                    name + " will no longer be able to sign in. This cannot be undone.", "Remove Account", true)) return;
                 String error = accounts.remove(name, app.getCurrentUser());
                 if (error != null) {
                     showMessage(error, false);
@@ -181,6 +189,8 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
         Label error = UI.label("", "error-text");
         Button cancel = UI.button("Cancel", "btn-ghost", () -> modal.close(false));
         Button save = UI.button("check_circle", "Save", "btn-primary", () -> {
+            if (!Modal.confirm(app, "edit", "Change Password?", "For " + account.getUsername(),
+                "Their old password will stop working. Tell them the new one in person.", "Change Password", false)) return;
             String problem = accounts.resetPassword(account.getUsername(), pin.getText());
             if (problem != null) {
                 error.setText("⚠  " + problem);

@@ -1,0 +1,90 @@
+<template>
+  <style>
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-ExtraBold.ttf"); font-weight: 800; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Jakarta"; src: url("assets/fonts/PlusJakartaSans-SemiBold.ttf"); font-weight: 600; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: "Jakarta", sans-serif; }
+    #s10-ground { position: absolute; inset: 0; background: #efe4d8; }
+    #s10-word { position: absolute; left: 200px; top: 300px; font-size: 250px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; color: #2a1a12; white-space: nowrap; transform-origin: 0 50%; }
+    #s10-cap { position: absolute; left: 1290px; top: 300px; width: 540px; color: #2a1a12; }
+    #s10-eyebrow { display: inline-block; padding: 10px 20px; border-radius: 999px; background: #2a1a12; color: #fdf9f4;
+      font-size: 28px; font-weight: 700; letter-spacing: 0.05em; transform-origin: 0 50%; }
+    #s10-cap .t { position: absolute; left: 0; top: 80px; width: 540px; }
+    #s10-cap .title { font-size: 76px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.0; }
+    #s10-cap .title .w { display: inline-block; opacity: 0; }
+    #s10-cap .accent { color: #9a5f3a; }
+    #s10-cap .sub { margin-top: 26px; font-size: 34px; font-weight: 600; line-height: 1.22; color: #6e5a4e; opacity: 0; }
+    #s10-win { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    #s10-clip { position: relative; width: 1920px; height: 1650px; background: #1e120c; }
+    #s10-clip .shot { position: absolute; left: 0; top: 0; opacity: 0; }
+    .hl { position: absolute; border: 5px solid #f2a65a; border-radius: 14px; transform-origin: 0 50%; opacity: 0; }
+    .pin { position: absolute; padding: 12px 22px; border-radius: 16px; background: #fdf9f4; color: #1e120c; font-size: 30px;
+      font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; border: 3px solid #1e120c;
+      box-shadow: 0 12px 26px rgba(20,12,8,0.3); opacity: 0; transform-origin: 0 50%; }
+    .cursor { position: absolute; left: 0; top: 0; opacity: 0; }
+    .cursor svg { display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.4)); }
+    #s10-cursor-art { transform-origin: 3px 2px; }
+    #s10-iris { position: absolute; inset: 0; }
+  </style>
+  <div id="root" data-composition-id="s10" data-width="1920" data-height="1080">
+    <div id="s10-ground"></div>
+    <div id="s10-word" data-layout-ignore>PEOPLE</div>
+    <div id="s10-cap" data-layout-allow-overlap>
+      <div id="s10-eyebrow">ADMIN · ACCOUNTS</div>
+      <div id="s10-t1" class="t"><div class="title"><span class="w">Password</span> <span class="w accent">help</span></div></div><div id="s10-t2" class="t"><div class="title"><span class="w">New</span> <span class="w accent">PIN</span></div></div><div id="s10-t3" class="t"><div class="title"><span class="w">Reset</span> <span class="w">or</span> <span class="w accent">remove</span></div></div>
+    </div>
+    <div id="s10-win" data-layout-allow-overflow><div id="s10-clip">
+<img id="s10-a" class="shot" src="assets/screens/06-accounts-ticket.jpg" alt="" style="width:1920px; height:1080px; opacity:1;" />
+<img id="s10-b" class="shot" src="assets/screens/06-reset.jpg" alt="" style="width:1920px; height:1080px;" />
+<img id="s10-c" class="shot" src="assets/screens/06-accounts-tall.jpg" alt="" style="width:1920px; height:1650px;" />
+<img id="s10-d" class="shot" src="assets/screens/06-accounts-done.jpg" alt="" style="width:1920px; height:1080px;" />
+    </div></div>
+    <div id="s10-marks" data-layout-allow-overlap><div id="s10-p1-0" class="pin" style="left:1288.56px; top:676.21px;">Via sign-in</div></div>
+    <div id="s10-cursor" class="cursor"><div id="s10-cursor-art"><svg viewBox="0 0 24 24" width="54" height="54"><path d="M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.6 20.3 L10.6 13.6 L16.8 13.6 Z" fill="#ffffff" stroke="#1e120c" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div>
+    <div id="s10-iris" data-layout-ignore style="clip-path: circle(0px at 1662.69px 785.82px); background: #f4ece3;"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s10-word", {"opacity": 0, "scale": 1.5, "filter": "blur(16px)", "x": 0, "y": 0, "color": "#2a1a12"}, {"opacity": 1, "scale": 1, "filter": "blur(0px)", "duration": 0.38, "ease": "expo.out"}, 0.02);
+    tl.to("#s10-word", {"scale": 1.44, "x": 560, "y": 330, "color": "rgba(42,26,18,0.07)", "duration": 0.6, "ease": "power3.inOut"}, 0.63);
+    tl.fromTo("#s10-eyebrow", {"opacity": 0, "scale": 0.6}, {"opacity": 1, "scale": 1, "duration": 0.3, "ease": "back.out(2.2)"}, 0.15);
+    tl.set("#s10-clip", {"clipPath": "inset(0px 0px 570px 0px round 37.38px)"}, 0);
+    tl.fromTo("#s10-win", {"x": -1410.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(37.38px)"}, {"x": 90.0, "y": 222.2, "scale": 0.5885, "filter": "drop-shadow(0px 47.58px 67.96px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "expo.out"}, 0.63);
+    tl.to("#s10-win", {"x": 55.9, "y": 363.3, "scale": 0.9482, "filter": "drop-shadow(0px 29.53px 42.18px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.to("#s10-clip", {"clipPath": "inset(305px 49px 1055px 36px round 23.2px)", "duration": 0.62, "ease": "power3.inOut"}, 1.69);
+    tl.fromTo("#s10-t1 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 1.77);
+    tl.fromTo("#s10-p1-0", {"opacity": 0, "scale": 0.3, "rotation": -8}, {"opacity": 1, "scale": 1, "rotation": -3, "duration": 0.4, "ease": "back.out(2.6)"}, 1.86);
+    tl.to("#s10-p1-0", {"opacity": 0, "scale": 0.8, "duration": 0.14, "ease": "power3.in"}, 3);
+    tl.to("#s10-win", {"x": -960.3, "y": -367.8, "scale": 1.6826, "filter": "drop-shadow(0px 16.64px 23.77px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 3.05);
+    tl.to("#s10-clip", {"clipPath": "inset(278px 646px 849px 646px round 13.08px)", "duration": 0.62, "ease": "power3.inOut"}, 3.05);
+    tl.fromTo("#s10-b", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 3.05);
+    tl.to("#s10-a", {"opacity": 0, "duration": 0.1, "ease": "none"}, 3.21);
+    tl.to("#s10-t1", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 3.05);
+    tl.fromTo("#s10-t2 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 3.13);
+    tl.to("#s10-win", {"x": 58.2, "y": -12.6, "scale": 0.8842, "filter": "drop-shadow(0px 31.67px 45.24px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.to("#s10-clip", {"clipPath": "inset(305px 606px 705px 36px round 24.88px)", "duration": 0.62, "ease": "power3.inOut"}, 4.36);
+    tl.fromTo("#s10-c", {"opacity": 0}, {"opacity": 1, "duration": 0.16, "ease": "power2.out", "immediateRender": false}, 4.36);
+    tl.to("#s10-b", {"opacity": 0, "duration": 0.1, "ease": "none"}, 4.52);
+    tl.to("#s10-t2", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 4.36);
+    tl.fromTo("#s10-t3 .title .w", {"opacity": 0, "filter": "blur(8px)"}, {"opacity": 1, "filter": "blur(0px)", "duration": 0.18, "ease": "power2.out", "stagger": 0.06}, 4.44);
+    tl.to("#s10-win", {"x": -646.2, "y": -920.7, "scale": 1.6731, "filter": "drop-shadow(0px 16.74px 23.91px rgba(30,18,12,0.38)) blur(0px)", "duration": 0.55, "ease": "power3.inOut"}, 5.27);
+    tl.to("#s10-clip", {"clipPath": "inset(975px 440px 580px 440px round 13.15px)", "duration": 0.55, "ease": "power3.inOut"}, 5.27);
+    tl.fromTo("#s10-d", {"opacity": 0}, {"opacity": 1, "duration": 0.14, "ease": "none", "immediateRender": false}, 5.27);
+    tl.to("#s10-c", {"opacity": 0, "duration": 0.1, "ease": "none"}, 5.41);
+    tl.set("#s10-cursor", {"x": 1876.3869209809263, "y": 1012.1525885558583, "opacity": 0}, 1.96);
+    tl.to("#s10-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 1.96);
+    tl.to("#s10-cursor", {"x": 1676.3869209809263, "y": 842.1525885558583, "duration": 0.45, "ease": "power3.inOut"}, 2.21);
+    tl.to("#s10-cursor", {"opacity": 0, "duration": 0.2, "ease": "none"}, 3.16);
+    tl.to("#s10-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 2.66);
+    tl.to("#s10-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 2.71);
+    tl.set("#s10-cursor", {"x": 1862.6923076923076, "y": 955.8173076923078, "opacity": 0}, 5.15);
+    tl.to("#s10-cursor", {"opacity": 1, "duration": 0.15, "ease": "none"}, 5.15);
+    tl.to("#s10-cursor", {"x": 1662.6923076923076, "y": 785.8173076923078, "duration": 0.45, "ease": "power3.inOut"}, 5.4);
+    tl.to("#s10-cursor-art", {"scale": 0.78, "duration": 0.05, "ease": "power2.in"}, 5.85);
+    tl.to("#s10-cursor-art", {"scale": 1, "duration": 0.14, "ease": "back.out(3)"}, 5.9);
+    tl.to("#s10-t3", {"opacity": 0, "filter": "blur(8px)", "duration": 0.15, "ease": "power3.in"}, 5.9);
+    tl.to("#s10-iris", {"clipPath": "circle(2300px at 1662.69px 785.82px)", "duration": 0.367, "ease": "power3.in"}, 5.94);
+    window.__timelines["s10"] = tl;
+  </script>
+</template>
