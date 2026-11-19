@@ -47,20 +47,28 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
     private Category selectedCategory = null;
     private TextField searchField;
     private GridPane table;
+    private final boolean readOnly;
 
     public InventoryScreen(POSCAFE app){
         super(app);
         inventory = app.getInventory();
+        readOnly = !app.getCurrentUser().isAdmin();
 
         VBox titleBox = new VBox(4,
             UI.label("CATALOG", "eyebrow"),
             UI.label("Inventory", "display"),
-            UI.label("Menu management — edit prices, stock and availability", "muted"));
-        Button exportButton = UI.button("download", "Export CSV", "btn-ghost", this::exportCsv);
-        Button addButton = UI.button("add", "Add New Product", "btn-primary", () -> openProductDialog(null));
-        Button editButton = UI.button("edit", "Edit Product", "btn-ghost", this::openProductPicker);
-        Button categoriesButton = UI.button("storefront", "Categories", "btn-ghost", this::openCategoryManager);
-        HBox titleBar = UI.row(12, titleBox, UI.spacer(), exportButton, categoriesButton, editButton, addButton);
+            UI.label(readOnly ? "View only — stock levels and what's on the POS. Ask an admin to make changes."
+                : "Menu management — edit prices, stock and availability", "muted"));
+        HBox titleBar = UI.row(12, titleBox, UI.spacer());
+        if (readOnly) {
+            titleBar.getChildren().add(UI.label("VIEW ONLY", "badge"));
+        } else {
+            Button exportButton = UI.button("download", "Export CSV", "btn-ghost", this::exportCsv);
+            Button addButton = UI.button("add", "Add New Product", "btn-primary", () -> openProductDialog(null));
+            Button editButton = UI.button("edit", "Edit Product", "btn-ghost", this::openProductPicker);
+            Button categoriesButton = UI.button("storefront", "Categories", "btn-ghost", this::openCategoryManager);
+            titleBar.getChildren().addAll(exportButton, categoriesButton, editButton, addButton);
+        }
 
         int total = inventory.all().size();
         int live = inventory.countLive();
@@ -128,7 +136,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         app.showInventoryScreen();
     }
 
-    /** Editable list of categories with an "add" row. Shared by the Categories dialog and first-time setup. */
     public static VBox categoryEditor(POSCAFE app){
         CategoryStore categories = app.getInventory().getCategories();
         VBox list = new VBox(8);
@@ -190,7 +197,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         return new VBox(12, scroll, UI.divider(), UI.row(10, newIcon, newName, add), message);
     }
 
-    /** Drop-down of category icons, showing the icon itself. */
     public static ComboBox<String> iconPicker(String selected){
         ComboBox<String> box = new ComboBox<>();
         box.getItems().addAll(CategoryStore.ICONS);
@@ -246,6 +252,7 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
                 p.setAvailable(live.isSelected());
                 inventory.save();
             });
+            live.setDisable(readOnly);
 
             Node[] cells = {name, UI.label(p.getCategory().getLabel(), "oat"), UI.label(Order.peso(p.getPrice()), "body-bold", "peach"), stock, status, live};
             for (int c = 0; c < cells.length; c++){
@@ -328,7 +335,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         categoryInput.getItems().addAll(inventory.getCategories().all());
         categoryInput.setValue(isNew ? (selectedCategory != null ? selectedCategory : categoryInput.getItems().isEmpty() ? null : categoryInput.getItems().get(0)) : product.getCategory());
         if (isNew && categoryInput.getValue() != null) {
-            // Suggest the next SKU for the chosen category until the user types their own.
             skuInput.setText(inventory.nextSku(categoryInput.getValue()));
             categoryInput.valueProperty().addListener((obs, old, now) -> {
                 if (now != null && (skuInput.getText().isBlank() || (old != null && skuInput.getText().equals(inventory.nextSku(old))))) skuInput.setText(inventory.nextSku(now));
@@ -608,7 +614,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
     public static class ProductImages {
         private static final List<String> TYPES = List.of("png", "jpg", "jpeg", "gif");
-        /** Uploaded pictures are copied here as product-<time>.<ext>, next to the logo, so ZIP backups include them. */
         private static Path dataDir;
         private static Map<String, String> labels;
 
@@ -620,7 +625,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return file != null && file.startsWith("product-") && !file.contains("/") && !file.contains("\\");
         }
 
-        /** Copies a picked image into the data folder and returns the name to store on the product. */
         public static String importImage(Path source){
             String name = source.getFileName().toString();
             String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
@@ -696,7 +700,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             }
         }
 
-        /** Adds the sample café products whose SKUs are not on the menu yet. */
         public void addSample(){
             for (Product p : sampleProducts()){
                 if (find(p.getSku()) == null) items.add(p);
@@ -704,7 +707,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             save();
         }
 
-        /** The sample café products (not added to the menu). */
         public List<Product> sampleProducts(){
             List<Product> sample = new ArrayList<>();
             sampleInto(sample);
@@ -757,7 +759,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return categories;
         }
 
-        /** Next free SKU for a category, e.g. COF-012. */
         public String nextSku(Category category){
             String prefix = category.getId().replaceAll("[^A-Z0-9]", "");
             prefix = (prefix + "XXX").substring(0, 3);
@@ -766,7 +767,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return String.format("%s-%03d", prefix, n);
         }
 
-        /** Removes every product (used by first-time setup when starting from an empty menu). */
         public void clear(){
             items.clear();
             save();
@@ -774,10 +774,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
         public record ImportResult(int added, int updated, List<String> errors) {}
 
-        /**
-         * Reads a CSV in the same layout as Export CSV (header row optional). Rows whose SKU exists update that product;
-         * new SKUs are added. A category may be given by id or name; an unknown name creates the category.
-         */
         public ImportResult importFrom(Path source){
             int added = 0, updated = 0;
             List<String> errors = new ArrayList<>();
@@ -921,7 +917,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         private final BigDecimal price;
         private final Set<String> categoryIds;
 
-        /** categoryIds: ids of the categories this option shows up for (e.g. "COFFEE"). */
         public Option(String group, Kind kind, String name, BigDecimal price, Set<String> categoryIds){
             this.group = group;
             this.kind = kind;
@@ -971,7 +966,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         }
     }
 
-    // shortcut: options are edited in data/options.csv (no in-app editor yet); add one to Inventory if owners need it.
     public static class OptionStore extends CsvStore<Option> {
         public OptionStore(Path dataDir){
             super(dataDir.resolve("options.csv"));
@@ -1014,7 +1008,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return new String[]{o.getGroup(), o.getKind().name(), o.getName(), o.getPrice().toPlainString(), String.join(";", o.getCategoryIds())};
         }
 
-        /** Option groups for a category, in file order. The first option of a ONE group is the default. */
         public Map<String, List<Option>> groupsFor(Category category){
             Map<String, List<Option>> groups = new LinkedHashMap<>();
             for (Option o : items){
@@ -1024,7 +1017,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         }
     }
 
-    /** A menu category. Owners add, rename and remove these; the id stays fixed so products and options keep pointing at it. */
     public static class Category {
         private final String id;
         private String label;
@@ -1073,7 +1065,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
     }
 
     public static class CategoryStore extends CsvStore<Category> {
-        /** Icons that ship in /icons and suit a menu category. */
         public static final List<String> ICONS = List.of("coffee", "emoji_food_beverage", "bakery_dining", "lunch_dining", "cake",
             "restaurant", "takeout_dining", "storefront", "sell");
 
@@ -1086,8 +1077,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             }
         }
 
-        /** Adds whichever sample café categories are missing. */
-        /** Fresh copies of the sample café categories. */
         public static List<Category> sampleCategories(){
             return List.of(new Category("COFFEE", "Coffee", "coffee"), new Category("NON_COFFEE", "Non-Coffee", "emoji_food_beverage"),
                 new Category("PASTRIES", "Pastries", "bakery_dining"), new Category("MEALS", "Meals", "lunch_dining"), new Category("DESSERTS", "Desserts", "cake"));
@@ -1124,13 +1113,11 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return null;
         }
 
-        /** The category with this id, or a stand-in so a product whose category was removed by hand still loads. */
         public Category get(String id){
             Category c = find(id);
             return c != null ? c : new Category(id, "Uncategorized", "storefront");
         }
 
-        /** Returns an error message, or null when added. */
         public String add(String label, String icon){
             String name = label == null ? "" : label.trim();
             if (name.isEmpty()) return "Please enter a category name.";

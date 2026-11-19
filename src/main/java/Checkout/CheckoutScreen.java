@@ -47,7 +47,9 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
     private VBox sidePanel;
     private VBox orderItems;
     private ScrollPane orderScroll;
-    private Label countBadge, subtotal, vat, total;
+    private Label countBadge, total;
+    private VBox totalRows;
+    private CheckBox scPwdBox;
     private Button checkoutButton;
     private Cart cart = new Cart();
     private Order.Type orderType = Order.Type.TAKEOUT;
@@ -81,19 +83,21 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         orderScroll.setFitToWidth(true);
         VBox.setVgrow(orderScroll, Priority.ALWAYS);
 
-        subtotal = new Label();
-        vat = new Label();
         total = new Label();
-        subtotal.getStyleClass().add("oat");
-        vat.getStyleClass().addAll("muted", "small");
         total.getStyleClass().addAll("headline", "peach");
+
+        scPwdBox = new CheckBox("SC / PWD discount (VAT-exempt, −20%)");
+        scPwdBox.getStyleClass().add("small");
+        scPwdBox.setFocusTraversable(false);
+        scPwdBox.setOnAction(e -> refresh());
 
         checkoutButton = UI.button("payments", "Proceed to Checkout", "btn-primary", this::showPayment);
         checkoutButton.setMaxWidth(Double.MAX_VALUE);
 
+        totalRows = new VBox(8);
         VBox totals = new VBox(8,
-            UI.row(8, UI.label("Subtotal", "oat"), UI.spacer(), subtotal),
-            UI.row(8, UI.label("VAT 12% (included)", "muted", "small"), UI.spacer(), vat),
+            scPwdBox,
+            totalRows,
             UI.divider(),
             UI.row(8, UI.label("Total", "title"), UI.spacer(), total),
             checkoutButton);
@@ -109,7 +113,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         refresh();
     }
 
-    /** Asks for the opening cash before the first sale. Returns false if the cashier backed out. */
     public static boolean openShift(POSCAFE app){
         VBox body = new VBox(18);
         Modal modal = new Modal(app, body, 440);
@@ -152,7 +155,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         refresh();
     }
 
-    /** Opens the item dialog for a line already in the order: change options, note and quantity. */
     private void editLine(CartLine line){
         Product product = line.getProduct();
         ItemChoice choice = itemDialog(product, app.getOptions().groupsFor(product.getCategory()), line);
@@ -164,16 +166,11 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
     record ItemChoice(List<Option> options, String note, int quantity) {}
 
-    /**
-     * Product details plus options, a note and (when editing) quantity. editing == null means a new item.
-     * Returns null if the cashier cancelled.
-     */
     private ItemChoice itemDialog(Product product, Map<String, List<Option>> groups, CartLine editing){
         VBox body = new VBox(16);
         Modal modal = new Modal(app, body, 540);
         List<ToggleButton> toggles = new ArrayList<>();
         int[] quantity = {editing == null ? 1 : editing.getQuantity()};
-        // Stock left for this line: everything not already taken by other lines of the same product.
         int available = product.getStock() - cart.quantityOf(product.getSku()) + (editing == null ? 0 : editing.getQuantity());
 
         Button closeX = UI.button("", "btn-icon", () -> modal.close(false));
@@ -263,10 +260,31 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         return new ItemChoice(chosen, note.getText(), quantity[0]);
     }
 
+    static List<Node> totalLines(Order order){
+        List<Node> rows = new ArrayList<>();
+        rows.add(UI.pair("Subtotal", Order.peso(order.getSubtotal()), "oat"));
+        if (order.isScPwd()) {
+            rows.add(UI.pair("Less VAT (SC/PWD exempt)", "−" + Order.peso(order.getVatExemption()), "oat"));
+            rows.add(UI.pair("Less SC/PWD 20%", "−" + Order.peso(order.getDiscount()), "amber"));
+        } else {
+            rows.add(UI.pair("VAT 12% (included)", Order.peso(order.getVat()), "muted", "small"));
+        }
+        return rows;
+    }
+
+    public void quickAdd(Product product){
+        List<Option> defaults = new ArrayList<>();
+        for (List<Option> group : app.getOptions().groupsFor(product.getCategory()).values()){
+            if (group.get(0).getKind() == Option.Kind.ONE) defaults.add(group.get(0));
+        }
+        cart.add(product, defaults, "");
+        refresh();
+    }
+
     private void showPayment(){
         if (cart.isEmpty()) return;
         layout.setRight(null);
-        layout.setCenter(new PaymentScreen(app, cart, orderType, this::showOrderEntry).getView());
+        layout.setCenter(new PaymentScreen(app, cart, orderType, scPwdBox.isSelected(), this::showOrderEntry).getView());
     }
 
     private void showOrderEntry(){
@@ -292,9 +310,8 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         for (CartLine line : cart.getLines()) count += line.getQuantity();
         countBadge.setText(count + " item" + (count == 1 ? "" : "s"));
 
-        Order preview = cart.preview(orderType, false, BigDecimal.ZERO);
-        subtotal.setText(Order.peso(preview.getSubtotal()));
-        vat.setText(Order.peso(preview.getVat()));
+        Order preview = cart.preview(orderType, scPwdBox.isSelected(), BigDecimal.ZERO);
+        totalRows.getChildren().setAll(totalLines(preview));
         total.setText(Order.peso(preview.getTotal()));
         checkoutButton.setDisable(cart.isEmpty());
     }
@@ -349,25 +366,23 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
 
         private final Cart cart;
         private final Order.Type orderType;
-        private final CheckBox scPwd;
+        private final boolean scPwd;
         private final TextField cashInput;
         private final FlowPane quickCash;
         private final Label totalDue, changeDue, errorLabel;
         private final VBox summaryTotals;
 
-        public PaymentScreen(POSCAFE app, Cart cart, Order.Type orderType, Runnable back){
+        public PaymentScreen(POSCAFE app, Cart cart, Order.Type orderType, boolean scPwd, Runnable back){
             super(app, new VBox(20));
             this.cart = cart;
             this.orderType = orderType;
+            this.scPwd = scPwd;
 
             Button backButton = UI.button("arrow_back", "Back to Order", "btn-ghost", back);
             HBox top = UI.row(12, backButton, UI.label("#" + app.getOrders().nextId(), "title"), UI.label(orderType.toString(), "badge", "badge-peach"));
 
             totalDue = UI.label("", "money-big", "peach");
-            scPwd = new CheckBox("SC / PWD discount (VAT-exempt, \u221220%)");
-            scPwd.getStyleClass().add("small");
-            scPwd.setFocusTraversable(false);
-            scPwd.setOnAction(e -> refresh());
+            Label scPwdNote = UI.label(scPwd ? "SC / PWD discount applied (VAT-exempt, \u221220%)" : "No SC / PWD discount", "badge", scPwd ? "badge-amber" : "badge");
 
             cashInput = new TextField();
             cashInput.setPromptText("0.00");
@@ -391,7 +406,7 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             VBox.setVgrow(entry, Priority.ALWAYS);
 
             VBox tender = new VBox(14,
-                UI.label("TOTAL DUE", "eyebrow"), totalDue, scPwd,
+                UI.label("TOTAL DUE", "eyebrow"), totalDue, scPwdNote,
                 UI.divider(),
                 UI.field("Cash tendered (₱)", cashInput),
                 quickCash, errorLabel, entry);
@@ -487,21 +502,14 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         }
 
         private Order preview(BigDecimal cash){
-            return cart.preview(orderType, scPwd.isSelected(), cash);
+            return cart.preview(orderType, scPwd, cash);
         }
 
         private void refresh(){
             Order order = preview(BigDecimal.ZERO);
             totalDue.setText(Order.peso(order.getTotal()));
 
-            summaryTotals.getChildren().setAll(UI.pair("Subtotal", Order.peso(order.getSubtotal()), "oat"));
-            if (order.isScPwd()) {
-                summaryTotals.getChildren().addAll(
-                    UI.pair("Less VAT (SC/PWD exempt)", "−" + Order.peso(order.getVatExemption()), "oat"),
-                    UI.pair("Less SC/PWD 20%", "−" + Order.peso(order.getDiscount()), "amber"));
-            } else {
-                summaryTotals.getChildren().add(UI.pair("VAT 12% (included)", Order.peso(order.getVat()), "muted", "small"));
-            }
+            summaryTotals.getChildren().setAll(totalLines(order));
             summaryTotals.getChildren().addAll(UI.divider(), UI.pair("Total Due", Order.peso(order.getTotal()), "headline", "peach"));
 
             BigDecimal total = order.getTotal();
@@ -552,33 +560,22 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             }
             Order order;
             try {
-                order = app.getOrders().placeOrder(cart.toOrderLines(), app.getCurrentUser().getUsername(), cash, orderType, scPwd.isSelected());
+                order = app.getOrders().placeOrder(cart.toOrderLines(), app.getCurrentUser().getUsername(), cash, orderType, scPwd);
             } catch (IllegalArgumentException ex) {
                 Modal.error(app, "Insufficient cash", ex.getMessage());
                 return;
             }
-            if (showPaymentComplete(order)) ReceiptPrinter.preview(app, order);
-
-            app.showMenuScreen();
+            showPaymentComplete(order);
         }
 
-        private boolean showPaymentComplete(Order order){
-            VBox body = new VBox(18);
-            Modal modal = new Modal(app, body, 460);
+        private void showPaymentComplete(Order order){
+            VBox header = new VBox(8, UI.iconBadge("check_circle", 26, "modal-icon"), UI.label("Payment Complete", "headline"),
+                UI.row(8, UI.label("Order #" + order.getId(), "badge"), UI.label(order.getType().toString(), "badge")));
+            header.setAlignment(Pos.CENTER);
+            ((HBox) header.getChildren().get(2)).setAlignment(Pos.CENTER);
 
-            HBox badges = UI.row(8, UI.label("Order #" + order.getId(), "badge"), UI.label(order.getType().toString(), "badge"));
-            badges.setAlignment(Pos.CENTER);
-            VBox header = Modal.header("check_circle", "Payment Complete", null, false);
-            header.getChildren().add(badges);
-
-            VBox totals = new VBox(8, UI.pair("Subtotal", Order.peso(order.getSubtotal()), "oat"));
-            if (order.isScPwd()) {
-                totals.getChildren().addAll(
-                    UI.pair("Less VAT (SC/PWD exempt)", "−" + Order.peso(order.getVatExemption()), "oat"),
-                    UI.pair("Less SC/PWD 20%", "−" + Order.peso(order.getDiscount()), "amber"));
-            } else {
-                totals.getChildren().add(UI.pair("VAT 12% (included)", Order.peso(order.getVat()), "muted", "small"));
-            }
+            VBox totals = new VBox(8);
+            totals.getChildren().addAll(totalLines(order));
             totals.getChildren().addAll(UI.divider(),
                 UI.pair("Total Paid", Order.peso(order.getTotal()), "title"),
                 UI.pair("Cash Tendered", Order.peso(order.getCashTendered()), "oat"));
@@ -589,11 +586,39 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             change.setAlignment(Pos.CENTER);
             change.getStyleClass().add("change-box");
 
-            Button print = UI.button("print", "Print Receipt", "btn-primary", () -> modal.close(true));
-            print.setDefaultButton(true);
-            Button newOrder = UI.button("add", "New Order", "btn-ghost", () -> modal.close(false));
-            body.getChildren().addAll(header, totals, change, Modal.buttons(print, newOrder));
-            return modal.showAndWait();
+            Label status = UI.label("", "muted", "small");
+            status.setWrapText(true);
+            Button print = UI.button("print", "Print Receipt", "btn-primary", () -> {});
+            print.setOnAction(e -> {
+                if (ReceiptPrinter.print(order, app)) status.setText("Receipt sent to the printer.");
+            });
+            Button newOrder = UI.button("add", "New Order", "btn-ghost", app::showMenuScreen);
+            newOrder.setDefaultButton(true);
+
+            VBox result = new VBox(16, header, totals, change, UI.spacer(), status, Modal.buttons(print, newOrder));
+
+            HBox paperHolder = new HBox(ReceiptPrinter.buildReceipt(order, app.getSettings().getBusinessName()));
+            paperHolder.setAlignment(Pos.TOP_CENTER);
+            paperHolder.setPadding(new Insets(16));
+            ScrollPane paper = new ScrollPane(paperHolder);
+            paper.setFitToWidth(true);
+            paper.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            paper.getStyleClass().add("inset");
+            VBox.setVgrow(paper, Priority.ALWAYS);
+            VBox receipt = new VBox(16, UI.row(8, UI.label("Receipt Preview", "headline"), UI.spacer(), UI.label("#" + order.getId(), "badge")), paper);
+
+            HBox body = new HBox(20);
+            for (VBox panel : List.of(result, receipt)){
+                panel.getStyleClass().add("section");
+                panel.setPadding(new Insets(24));
+                panel.setPrefWidth(460);
+                panel.setMaxWidth(460);
+                body.getChildren().add(panel);
+            }
+            body.setAlignment(Pos.TOP_CENTER);
+            VBox.setVgrow(body, Priority.ALWAYS);
+            root.getChildren().setAll(body);
+            javafx.application.Platform.runLater(newOrder::requestFocus);
         }
     }
 
@@ -609,7 +634,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         }
 
         public boolean add(Product product, List<Option> options, String note){
-            // Stock is per product, so a Large Latte and a Regular Latte share the same limit.
             if (!product.isSellable() || quantityOf(product.getSku()) >= product.getStock()) return false;
             CartLine fresh = new CartLine(product, options, note);
             CartLine line = find(product, fresh.getOptionsLabel());
@@ -625,10 +649,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             return add(line.getProduct(), line.getOptions(), line.getNote());
         }
 
-        /**
-         * Changes a line's options, note and quantity. If that makes it identical to another line,
-         * the two are merged. Returns an error message (nothing changes) or null.
-         */
         public String update(CartLine line, List<Option> options, String note, int quantity){
             if (!lines.contains(line)) return "That item is no longer in the order.";
             if (quantity < 1) return "Quantity must be at least 1.";
@@ -724,7 +744,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         public CartLine(Product product, List<Option> options, String note){
             this.product = product;
             this.options = List.copyOf(options);
-            // One short line: no line breaks (receipts and CSV rows), trimmed to the limit.
             String clean = note == null ? "" : note.replaceAll("\\s+", " ").trim();
             this.note = clean.length() > NOTE_LIMIT ? clean.substring(0, NOTE_LIMIT) : clean;
             this.quantity = 1;
@@ -734,7 +753,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             return note;
         }
 
-        /** Same option even if the option list was reloaded from disk. */
         public boolean hasOption(Option option){
             for (Option o : options){
                 if (o.getGroup().equals(option.getGroup()) && o.getName().equals(option.getName())) return true;
@@ -763,7 +781,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
             return options;
         }
 
-        /** Options plus the note, e.g. "Large, Iced, Note: less ice". Also what makes two lines "the same item". */
         public String getOptionsLabel(){
             String label = Option.label(options);
             if (note.isEmpty()) return label;

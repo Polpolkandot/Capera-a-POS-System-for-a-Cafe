@@ -15,15 +15,6 @@ import javafx.scene.Scene;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 
-/**
- * The app's look, written in Java. Instead of a stylesheet, every node gets an inline style (setStyle) built from
- * the rules below, based on its style classes ("btn-primary", "muted", ...), its state (hover, selected, ...) and
- * its ancestors (an icon inside a selected chip). Styles are recomputed whenever a node's classes or state change,
- * and new windows (dialogs, drop-downs, the date picker, tooltips) are picked up automatically.
- *
- * Colours are theme variables such as -canvas and -peach. Each window's root node declares them inline from the
- * current {@link Theme}, so switching theme only has to restyle the roots.
- */
 public final class Styles {
     private Styles(){}
 
@@ -33,12 +24,10 @@ public final class Styles {
 
     private static Theme theme = Theme.ESPRESSO;
     private static final List<Rule> RULES = new ArrayList<>();
-    /** Classes that some rule looks for on an ancestor. When such a node changes, its children are restyled too. */
     private static final Set<String> ANCESTOR_CLASSES = new HashSet<>();
 
     private record Rule(Cond self, Cond inside, String css) {}
 
-    /** "Has all these style classes and pseudo-class states"; ":hover" style tokens are states, "@popup" means inside a pop-up window. */
     private static final class Cond implements Predicate<Node> {
         final List<String> classes = new ArrayList<>();
         final List<PseudoClass> states = new ArrayList<>();
@@ -79,9 +68,7 @@ public final class Styles {
         ANCESTOR_CLASSES.addAll(inside.classes);
     }
 
-    /* Later rules win over earlier ones, so each state comes after the plain rule it changes. */
     static {
-        // Text
         rule(is("label"), "-fx-text-fill: -cream;");
         rule(is("display"), "-fx-font-size: 32px; -fx-font-weight: 800;");
         rule(is("headline"), "-fx-font-size: 22px; -fx-font-weight: 700;");
@@ -103,7 +90,6 @@ public final class Styles {
         rule(is("bullet"), "-fx-text-fill: -oat; -fx-font-size: 12px;");
         rule(is("on-photo"), "-fx-text-fill: rgba(255, 255, 255, 0.75);");
 
-        // Surfaces
         rule(is("page"), "-fx-background-color: -canvas;");
         rule(is("section"), "-fx-background-color: -section; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24;");
         rule(is("card"), "-fx-background-color: -card; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24; "
@@ -119,7 +105,6 @@ public final class Styles {
         rule(is("info-card"), "-fx-background-color: -raised; -fx-background-radius: 20; -fx-padding: 18;");
         rule(is("product-art"), "-fx-background-color: -raised; -fx-background-radius: 16;");
 
-        // Scrolling
         rule(is("scroll-pane"), "-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;");
         rule(is("viewport"), inside(is("scroll-pane")), "-fx-background-color: transparent; -fx-background: transparent;");
         rule(is("scroll-bar"), "-fx-background-color: transparent;");
@@ -129,7 +114,6 @@ public final class Styles {
         rule(is("scroll-bar", ":horizontal"), inside(is("chip-strip")), "-fx-pref-height: 6; -fx-padding: 0;");
         rule(is("track"), inside(is("chip-strip")), "-fx-background-color: transparent;");
 
-        // App frame
         rule(is("top-bar"), "-fx-background-color: -section; -fx-border-color: transparent transparent -line transparent; -fx-padding: 12 24 12 24;");
         rule(is("nav-bar"), "-fx-background-color: -canvas; -fx-padding: 10 0 14 0;");
         rule(is("nav-pill"), "-fx-background-color: -section; -fx-background-radius: 999; -fx-border-color: -line; -fx-border-radius: 999; -fx-padding: 6;");
@@ -138,7 +122,6 @@ public final class Styles {
         rule(is("nav-button", ":hover"), "-fx-background-color: -tint;");
         rule(is("nav-button", "active"), "-fx-background-color: -peach; -fx-text-fill: -espresso;");
 
-        // Buttons
         rule(is("button"), "-fx-cursor: hand; -fx-font-weight: 600;");
         rule(is("btn-primary"), "-fx-background-color: -peach; -fx-text-fill: -espresso; -fx-background-radius: 999; -fx-font-weight: 700; -fx-padding: 12 24 12 24;");
         rule(is("btn-primary", ":hover"), "-fx-background-color: -accent-hover; -fx-effect: dropshadow(gaussian, -glow, 20, 0, 0, 6);");
@@ -151,13 +134,11 @@ public final class Styles {
         rule(is("btn-danger", ":hover"), "-fx-background-color: rgba(212, 106, 85, 0.3);");
         rule(is("btn-danger-solid"), "-fx-background-color: #d9342b; -fx-text-fill: white; -fx-background-radius: 999; -fx-font-weight: 700; -fx-padding: 12 24 12 24;");
         rule(is("btn-danger-solid", ":hover"), "-fx-background-color: #e5473e;");
-        // 44px: comfortable finger target on a touchscreen register.
         rule(is("btn-icon"), "-fx-background-color: -raised; -fx-text-fill: -peach; -fx-background-radius: 999; -fx-min-width: 44; -fx-min-height: 44; "
             + "-fx-pref-width: 44; -fx-pref-height: 44; -fx-padding: 0; -fx-font-size: 15px;");
         rule(is("btn-icon", ":hover"), "-fx-background-color: -edge;");
         rule(is("eye-toggle"), "-fx-background-color: transparent; -fx-padding: 4; -fx-cursor: hand;");
 
-        // Chips and badges
         rule(is("chip"), "-fx-background-color: -raised; -fx-text-fill: -oat; -fx-background-radius: 999; -fx-padding: 8 18 8 18; -fx-font-weight: 600;");
         rule(is("chip", ":hover"), "-fx-background-color: -edge;");
         rule(is("chip", ":selected"), "-fx-background-color: -peach; -fx-text-fill: -espresso;");
@@ -168,7 +149,6 @@ public final class Styles {
         rule(is("badge-amber"), "-fx-background-color: rgba(224, 163, 92, 0.18); -fx-text-fill: -amber;");
         rule(is("badge-danger"), "-fx-background-color: rgba(212, 106, 85, 0.18); -fx-text-fill: -terracotta;");
 
-        // Text inputs
         String input = "-fx-background-color: -canvas; -fx-background-radius: 999; -fx-border-color: -edge; -fx-border-radius: 999; -fx-text-fill: -cream; "
             + "-fx-prompt-text-fill: -muted; -fx-padding: 10 16 10 16; -fx-highlight-fill: -tan; -fx-highlight-text-fill: -espresso;";
         for (String type : new String[]{"text-field", "text-area", "combo-box"}){
@@ -179,7 +159,6 @@ public final class Styles {
         rule(is("text-area"), "-fx-background-radius: 20; -fx-border-radius: 20; -fx-padding: 6;");
         rule(is("content"), inside(is("text-area")), "-fx-background-color: transparent;");
 
-        // Drop-downs
         rule(is("combo-box"), "-fx-padding: 4 8 4 8;");
         rule(is("list-cell"), inside(is("combo-box")), "-fx-text-fill: -cream; -fx-background-color: transparent;");
         rule(is("arrow"), inside(is("combo-box")), "-fx-background-color: -peach;");
@@ -189,7 +168,6 @@ public final class Styles {
         rule(is("list-cell", "@popup", ":hover"), "-fx-background-color: -raised;");
         rule(is("list-cell", "@popup", ":selected"), "-fx-background-color: -raised;");
 
-        // Date picker and its calendar pop-up
         rule(is("date-picker"), "-fx-background-color: -canvas; -fx-background-radius: 999; -fx-border-color: -edge; -fx-border-radius: 999; "
             + "-fx-padding: 0 10 0 0; -fx-text-inner-color: -cream; -fx-min-height: 42; -fx-pref-height: 42;");
         rule(is("text-field"), inside(is("date-picker")), "-fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -cream; -fx-padding: 0 4 0 16;");
@@ -215,7 +193,6 @@ public final class Styles {
         rule(is("today"), inside(is("date-picker-popup")), "-fx-border-color: -tan; -fx-border-radius: 999; -fx-font-weight: 700;");
         rule(is("day-cell", "selected"), inside(is("date-picker-popup")), "-fx-background-color: -peach; -fx-text-fill: -espresso; -fx-font-weight: 700;");
 
-        // Check boxes and switches
         rule(is("check-box"), "-fx-text-fill: -oat;");
         rule(is("box"), inside(is("check-box")), "-fx-background-color: -canvas; -fx-border-color: -edge; -fx-border-radius: 6; -fx-background-radius: 6;");
         rule(is("box"), inside(is("check-box", ":selected")), "-fx-background-color: -peach; -fx-border-color: -peach;");
@@ -226,7 +203,6 @@ public final class Styles {
         rule(is("knob"), inside(is("switch")), "-fx-fill: -muted;");
         rule(is("knob"), inside(is("switch", ":selected")), "-fx-fill: -espresso;");
 
-        // Lists and cards
         rule(is("product-card"), "-fx-background-color: -card; -fx-background-radius: 24; -fx-border-color: -line; -fx-border-radius: 24; -fx-padding: 12;");
         rule(is("product-card", ":hover"), "-fx-border-color: -tan;");
         rule(is("product-card", "unavailable"), "-fx-opacity: 0.45;");
@@ -245,14 +221,12 @@ public final class Styles {
             + "-fx-background-radius: 999; -fx-min-width: 22; -fx-min-height: 22; -fx-max-width: 22; -fx-max-height: 22;");
         rule(is("check-dot"), inside(is("selected")), "-fx-background-color: -peach; -fx-border-color: -peach;");
 
-        // Round icon holders
         rule(is("stat-icon"), "-fx-background-color: -raised; -fx-background-radius: 999; -fx-min-width: 44; -fx-min-height: 44; "
             + "-fx-max-width: 44; -fx-max-height: 44; -fx-alignment: center;");
         rule(is("modal-icon"), "-fx-background-color: -raised; -fx-background-radius: 999; -fx-min-width: 56; -fx-min-height: 56; -fx-max-width: 56; "
             + "-fx-max-height: 56; -fx-font-size: 22px; -fx-alignment: center; -fx-text-fill: -peach;");
         rule(is("modal-icon", "danger"), "-fx-background-color: rgba(212, 106, 85, 0.18); -fx-text-fill: -terracotta; -fx-border-color: -terracotta; -fx-border-radius: 999;");
 
-        // Number keypad
         for (String key : new String[]{"key", "key-alt"}){
             rule(is(key), "-fx-background-color: -raised; -fx-background-radius: 18; -fx-font-size: 22px; -fx-font-weight: 700; -fx-text-fill: -cream;");
         }
@@ -262,7 +236,6 @@ public final class Styles {
             rule(is(key, ":pressed"), "-fx-background-color: -tan; -fx-text-fill: -espresso;");
         }
 
-        // First-time setup
         rule(is("setup-sidebar"), "-fx-background-color: -section; -fx-border-color: transparent -line transparent transparent;");
         rule(is("setup-step"), "-fx-background-radius: 14; -fx-padding: 10 12 10 12;");
         rule(is("setup-step", "active"), "-fx-background-color: -raised;");
@@ -271,7 +244,6 @@ public final class Styles {
         rule(is("step-num"), inside(is("setup-step", "active")), "-fx-background-color: -peach; -fx-text-fill: -espresso;");
         rule(is("step-num"), inside(is("setup-step", "done")), "-fx-text-fill: -sage;");
 
-        // Icon colours depend on what they sit in (the closest match below wins because it comes later).
         rule(is("icon"), "-fx-fill: -peach;");
         rule(is("icon"), inside(is("muted")), "-fx-fill: -muted;");
         rule(is("icon"), inside(is("chip")), "-fx-fill: -oat;");
@@ -296,13 +268,11 @@ public final class Styles {
         rule(is("icon"), inside(is("chip", "active")), "-fx-fill: -espresso;");
     }
 
-    /** Declarations for a window's root: the theme's colour variables plus the app-wide defaults. */
     private static String rootStyle(Scene scene){
         String css = theme.css()
             + "-fx-font-family: \"Plus Jakarta Sans\", \"Segoe UI\", sans-serif; -fx-font-size: 14px; -fx-text-fill: -cream; "
             + "-fx-base: -raised; -fx-accent: -tan; -fx-focus-color: -tan; -fx-faint-focus-color: -tint-strong; "
             + "-fx-control-inner-background: -raised; -fx-text-base-color: -cream; -fx-text-background-color: -cream; -fx-prompt-text-fill: -muted; ";
-        // Pop-ups (drop-downs, calendar, tooltips) stay see-through around their content.
         boolean popup = scene.getWindow() instanceof PopupWindow;
         return popup ? css : css + "-fx-background-color: -canvas; ";
     }
@@ -311,7 +281,6 @@ public final class Styles {
         return theme;
     }
 
-    /** Switches every open window to the theme. */
     public static void setTheme(Theme newTheme){
         theme = newTheme;
         for (Window w : Window.getWindows()){
@@ -319,7 +288,6 @@ public final class Styles {
         }
     }
 
-    /** Call once at start-up: styles every window that opens from now on, including dialogs and pop-ups. */
     public static void watchWindows(){
         for (Window w : Window.getWindows()){
             watch(w);
@@ -345,17 +313,14 @@ public final class Styles {
         scene.getProperties().put(WATCHED, true);
         attach(scene.getRoot());
         scene.rootProperty().addListener((obs, old, now) -> attach(now));
-        // A scene can be built before its window exists; restyle once it is shown so pop-up checks see the window.
         scene.windowProperty().addListener((obs, old, now) -> {
             if (scene.getRoot() != null) restyleTree(scene.getRoot());
         });
     }
 
-    /** Styles a node and its children, and keeps them styled as they change or new children arrive. */
     private static void attach(Node node){
         if (node == null) return;
         if (!node.getProperties().containsKey(OWN)) {
-            // Whatever inline style the code gave the node itself is kept and always wins over the rules.
             node.getProperties().put(OWN, node.getStyle() == null ? "" : node.getStyle());
             node.styleProperty().addListener((obs, old, now) -> {
                 if (Boolean.TRUE.equals(node.getProperties().get(APPLYING))) return;
@@ -382,7 +347,6 @@ public final class Styles {
         }
     }
 
-    /** A node's classes or state changed: restyle it, and its children too if some rule looks at it as an ancestor. */
     private static void changed(Node node){
         for (String c : node.getStyleClass()){
             if (ANCESTOR_CLASSES.contains(c)) {
@@ -404,7 +368,7 @@ public final class Styles {
 
     private static void apply(Node node){
         Object own = node.getProperties().get(OWN);
-        if (own == null) return; // not attached yet
+        if (own == null) return;
         StringBuilder css = new StringBuilder();
         Scene scene = node.getScene();
         if (scene != null && scene.getRoot() == node) css.append(rootStyle(scene));

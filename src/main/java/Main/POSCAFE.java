@@ -154,17 +154,11 @@ public class POSCAFE extends Application {
         }
     }
 
-    /** Flag for trying the first-time setup safely: mvn javafx:run -Djavafx.args=--preview-setup */
     public static final String PREVIEW_FLAG = "--preview-setup";
-    /** Throwaway data folder used by the preview. It lives in target/, so "mvn clean" also removes it. */
     public static final Path PREVIEW_DIR = Path.of("target", "setup-preview");
 
     private boolean preview;
 
-    /**
-     * The folder the app reads and writes. Normally data/. With --preview-setup it is an emptied preview folder,
-     * so setup runs from the start every launch and the real data/ folder is never opened.
-     */
     static Path chooseDataDir(List<String> args, Path previewDir){
         if (!args.contains(PREVIEW_FLAG)) return Path.of("data");
         try {
@@ -184,7 +178,6 @@ public class POSCAFE extends Application {
     @Override
     public void start(Stage stage) {
         this.stage = stage;
-        // No parameters when the app is created directly instead of through launch().
         List<String> args = getParameters() == null ? List.of() : getParameters().getRaw();
         preview = args.contains(PREVIEW_FLAG);
         Path dataDir = chooseDataDir(args, PREVIEW_DIR);
@@ -204,7 +197,6 @@ public class POSCAFE extends Application {
         dim.getStyleClass().add("dim");
         dim.setVisible(false);
         scene = new Scene(new StackPane(shell, dim), 1280, 760);
-        // All styling is Java: inline styles from Styles, for this window and every dialog or pop-up opened later.
         Styles.setTheme(settings.getTheme());
         Styles.watchWindows();
         Styles.install(scene);
@@ -291,7 +283,7 @@ public class POSCAFE extends Application {
     }
 
     public void showInventoryScreen(){
-        if (!isAdmin()) return;
+        if (currentUser == null) return;
         InventoryScreen inventory = new InventoryScreen(this);
         showScreen(inventory, inventoryBtn);
     }
@@ -317,7 +309,6 @@ public class POSCAFE extends Application {
         showScreen(new AccountsScreen(this), accountsBtn);
     }
 
-    /** "Accounts (2)" while staff password-reset tickets are open. */
     private void updateTicketCount(){
         int tickets = resetRequests.all().size();
         accountsBtn.setText(tickets > 0 ? "Accounts (" + tickets + ")" : "Accounts");
@@ -333,12 +324,11 @@ public class POSCAFE extends Application {
         showScreen(new MoreScreen(this), moreBtn);
     }
 
-    /** Signed-in user changes their own password. Returns an error message, or null when changed. */
     public String changePassword(String current, String next){
         if (accounts.authenticate(currentUser.getUsername(), current) == null) return "Your current password is incorrect.";
         String error = accounts.resetPassword(currentUser.getUsername(), next);
         if (error != null) return error;
-        currentUser = accounts.find(currentUser.getUsername()); // the old object still holds the old hash
+        currentUser = accounts.find(currentUser.getUsername());
         resetRequests.resolve(currentUser.getUsername());
         return null;
     }
@@ -347,7 +337,6 @@ public class POSCAFE extends Application {
         return settings;
     }
 
-    /** Re-reads the business name and logo into the top bar after they change. */
     public void refreshBranding(){
         if (currentUser == null) return;
         topBar();
@@ -386,7 +375,6 @@ public class POSCAFE extends Application {
         return currentUser;
     }
 
-    /** The business logo (or the default one) as a round image. */
     public ImageView logoView(double size){
         ImageView view = new ImageView(new Image(settings.getLogoUrl(), size * 2, size * 2, true, true));
         view.setFitWidth(size);
@@ -399,7 +387,6 @@ public class POSCAFE extends Application {
         return view;
     }
 
-    /** The account's profile picture as a circle, or its initials when it has none. */
     public Node avatarView(String username, double size){
         String url = settings.getAvatarUrl(username);
         if (url != null) {
@@ -446,12 +433,11 @@ public class POSCAFE extends Application {
         HBox pill = new HBox(4);
         pill.getStyleClass().add("nav-pill");
 
-        // Two separate apps: admins manage the business and never ring up sales; staff run the counter.
         if (currentUser.isAdmin()) {
             pill.getChildren().addAll(reportsBtn, historyBtn, inventoryBtn, accountsBtn, settingsBtn);
         } else {
             historyBtn.setText("Sales");
-            pill.getChildren().addAll(posBtn, historyBtn, moreBtn);
+            pill.getChildren().addAll(posBtn, historyBtn, inventoryBtn, moreBtn);
         }
         pill.setMaxWidth(Region.USE_PREF_SIZE);
 
@@ -460,13 +446,11 @@ public class POSCAFE extends Application {
         navBar.getStyleClass().add("nav-bar");
     }
 
-    /** The colour palettes. Styles declares these as variables (-canvas, -peach, ...) on each window's root. */
     public enum Theme {
         ESPRESSO("Espresso", "Warm dark brown (default)",
             "#1e120c", "#2a1810", "#2f1e16", "#3d261c", "#4a2e22", "#f7d9c4", "#e8b996", "#fdf9f4", "#e6d7cc", "#a8968a", "#1e120c",
             "#8fa98f", "#e0a35c", "#d46a55", "rgba(247, 217, 196, 0.12)", "#fbe6d6", "rgba(247, 217, 196, 0.08)",
             "rgba(247, 217, 196, 0.15)", "rgba(247, 217, 196, 0.35)", "rgba(247, 217, 196, 0.25)", "#6e5a4e", "#ffb4ab", "rgba(10, 6, 4, 0.55)"),
-        // Light theme: text colours flip dark, and "espresso" (text on accent buttons) becomes light.
         LATTE("Latte", "Light cream with brown accents",
             "#f4ece3", "#fbf6f0", "#ffffff", "#efe4d8", "#e1d0bf", "#6b4430", "#9a5f3a", "#2a1a12", "#4e3a2e", "#85705f", "#fff8f1",
             "#4e7d55", "#a8661a", "#b9472f", "rgba(42, 26, 18, 0.10)", "#7d5139", "rgba(107, 68, 48, 0.07)",
@@ -480,14 +464,8 @@ public class POSCAFE extends Application {
             "#8fc0a0", "#e6b062", "#e57373", "rgba(158, 197, 255, 0.12)", "#b8d4ff", "rgba(158, 197, 255, 0.08)",
             "rgba(158, 197, 255, 0.15)", "rgba(158, 197, 255, 0.35)", "rgba(158, 197, 255, 0.25)", "#4f5768", "#ffb4ab", "rgba(0, 0, 0, 0.55)");
 
-        /**
-         * Variable names, in the order the colours are listed above. canvas/section/card/raised/edge go from the window
-         * background to borders; peach is the accent; cream/oat/muted are text from strong to faint; espresso is text on
-         * accent buttons.
-         */
         public static final List<String> VARIABLES = Names.ALL;
 
-        // Separate holder: an enum's constructor may not read the enum's own static fields.
         private static final class Names {
             static final List<String> ALL = List.of("canvas", "section", "card", "raised", "edge", "peach", "tan", "cream", "oat",
                 "muted", "espresso", "sage", "amber", "terracotta", "line", "accent-hover", "tint", "tint-strong", "ghost-line", "glow",
@@ -497,7 +475,6 @@ public class POSCAFE extends Application {
         private final String label;
         private final String description;
         private final Map<String, String> colors = new java.util.LinkedHashMap<>();
-        /** Swatch colours for the theme picker preview. */
         public final String background, card, accent, text;
 
         Theme(String label, String description, String... palette){
@@ -525,7 +502,6 @@ public class POSCAFE extends Application {
             return colors.get(variable);
         }
 
-        /** The palette as inline variable declarations, e.g. "-canvas: #1e120c; -section: ...". */
         public String css(){
             StringBuilder css = new StringBuilder();
             for (Map.Entry<String, String> e : colors.entrySet()){
@@ -535,7 +511,6 @@ public class POSCAFE extends Application {
         }
     }
 
-    /** Business name, logo, theme and setup state, kept as key,value rows in data/settings.csv. */
     public static class Settings {
         public static final String DEFAULT_NAME = "CaPera";
         private static final List<String> LOGO_TYPES = List.of("png", "jpg", "jpeg", "gif");
@@ -544,7 +519,6 @@ public class POSCAFE extends Application {
         private final DataFile file;
         private final Map<String, String> values = new java.util.LinkedHashMap<>();
 
-        /** The folder all data files are in (data/, or the preview folder). */
         public Path getDataDir(){
             return dataDir;
         }
@@ -571,7 +545,6 @@ public class POSCAFE extends Application {
             return name == null || name.isBlank() ? DEFAULT_NAME : name;
         }
 
-        /** Returns an error message, or null when saved. */
         public String setBusinessName(String name){
             String clean = name == null ? "" : name.trim();
             if (clean.isEmpty()) return "Please enter your business name.";
@@ -607,7 +580,6 @@ public class POSCAFE extends Application {
             return "avatar." + username.toLowerCase();
         }
 
-        /** The account's profile picture, or null when it has none (show initials instead). */
         public String getAvatarUrl(String username){
             return hasImage(avatarKey(username)) ? dataDir.resolve(values.get(avatarKey(username))).toUri().toString() : null;
         }
@@ -625,7 +597,6 @@ public class POSCAFE extends Application {
             return POSCAFE.class.getResource("/logo.png").toExternalForm();
         }
 
-        /** Copies the picked image into data/ so the logo survives the original file being moved. */
         public void setLogo(Path source){
             storeImage("logo", "logo", source);
         }
@@ -634,7 +605,6 @@ public class POSCAFE extends Application {
             String name = source.getFileName().toString();
             String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
             if (!LOGO_TYPES.contains(ext)) throw new IllegalArgumentException("Use a PNG, JPG or GIF image.");
-            // A new file name each time, so JavaFX never shows a cached copy of the old logo.
             String target = prefix + "-" + System.currentTimeMillis() + "." + ext;
             try {
                 Files.createDirectories(dataDir);
@@ -837,7 +807,6 @@ public class POSCAFE extends Application {
             return stack;
         }
 
-        /** One row of chips that scrolls sideways instead of wrapping onto more lines. */
         public static ScrollPane chipStrip(List<? extends Node> chips){
             HBox row = new HBox(8);
             row.getChildren().addAll(chips);
@@ -850,7 +819,6 @@ public class POSCAFE extends Application {
             scroll.getStyleClass().add("chip-strip");
             scroll.setMinWidth(120);
             HBox.setHgrow(scroll, Priority.ALWAYS);
-            // A normal mouse wheel only scrolls up/down; turn that into left/right here.
             scroll.addEventFilter(ScrollEvent.SCROLL, e -> {
                 double overflow = row.getWidth() - scroll.getViewportBounds().getWidth();
                 if (e.getDeltaX() != 0 || e.getDeltaY() == 0 || overflow <= 0) return;
@@ -860,10 +828,6 @@ public class POSCAFE extends Application {
             return scroll;
         }
 
-        /**
-         * Big clickable cards where exactly one is picked (like radio buttons). Plain panes instead of
-         * ToggleButtons, because wrapped text inside a button graphic reports a wrong height.
-         */
         public static class CardGroup {
             private final List<Region> cards = new ArrayList<>();
 

@@ -29,7 +29,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.control.Tooltip;
 import javafx.stage.FileChooser;
 
-/** Staff only: their profile and password, the theme, printer status and system info. */
 public class MoreScreen extends Main.POSCAFE.Screen {
     @Override
     public String getTitle(){
@@ -64,7 +63,6 @@ public class MoreScreen extends Main.POSCAFE.Screen {
     private VBox buildProfile(){
         Account me = app.getCurrentUser();
         String name = me.getUsername();
-        // A pencil covers the picture on hover (or keyboard focus); clicking opens the picture dialog.
         Label pencil = new Label();
         pencil.setGraphic(UI.icon("edit", 22));
         pencil.setMinSize(72, 72);
@@ -143,7 +141,7 @@ public class MoreScreen extends Main.POSCAFE.Screen {
             Modal.header("badge", "Profile Picture", "Square pictures work best. It is shown in a circle.", false),
             preview, actions, message, Modal.buttons(done));
         modal.showAndWait();
-        app.refreshBranding(); // top bar avatar
+        app.refreshBranding();
         app.showMoreScreen();
     }
 

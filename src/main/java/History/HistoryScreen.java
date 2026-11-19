@@ -54,7 +54,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         this(app, LocalDate.now());
     }
 
-    /** Admins can look at any day; staff always see today. ("today" below means the day being shown.) */
     public HistoryScreen(POSCAFE app, LocalDate day){
         super(app);
         orders = app.getOrders();
@@ -116,7 +115,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         detail.setPadding(new Insets(22));
 
         VBox rightColumn = new VBox(16, detail, buildDrawerAudit());
-        if (admin && !isToday) rightColumn.getChildren().remove(1); // the drawer card is about the live shift only
+        if (admin && !isToday) rightColumn.getChildren().remove(1);
         rightColumn.setMinWidth(340);
         rightColumn.setPrefWidth(380);
         rightColumn.setMaxWidth(380);
@@ -409,7 +408,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             this(sku, name, unitPrice, quantity, "");
         }
 
-        /** unitPrice already includes the price of the chosen options. */
         public OrderLine(String sku, String name, BigDecimal unitPrice, int quantity, String options){
             this.sku = sku;
             this.name = name;
@@ -460,7 +458,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             preview(app, "Shift Report", shift.getId(), "End-of-shift cash count", () -> buildShiftReport(shift, orders, app.getSettings().getBusinessName()));
         }
 
-        // Takes a builder because a node can only sit in one scene: one copy for the preview, one for the printer.
         private static void preview(POSCAFE app, String title, String badge, String subtitle, Supplier<VBox> builder){
             VBox body = new VBox(18);
             Modal modal = new Modal(app, body, 460);
@@ -482,7 +479,7 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             scroll.getStyleClass().add("inset");
 
             Button print = UI.button("print", "Print", "btn-primary", () -> {
-                if (print(builder.get(), app)) modal.close(true);
+                if (print(builder.get(), app, true)) modal.close(true);
             });
             print.setDefaultButton(true);
             Button close = UI.button("Close", "btn-ghost", () -> modal.close(false));
@@ -491,16 +488,16 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
         }
 
         public static boolean print(Order order, POSCAFE app){
-            return print(buildReceipt(order, app.getSettings().getBusinessName()), app);
+            return print(buildReceipt(order, app.getSettings().getBusinessName()), app, false);
         }
 
-        private static boolean print(VBox receipt, POSCAFE app){
+        private static boolean print(VBox receipt, POSCAFE app, boolean askPrinter){
             PrinterJob job = PrinterJob.createPrinterJob();
             if (job == null) {
                 Modal.error(app, "No printer found", "Install or connect a printer and try again.");
                 return false;
             }
-            if (!job.showPrintDialog(app.getStage())) {
+            if (askPrinter && !job.showPrintDialog(app.getStage())) {
                 job.cancelJob();
                 return false;
             }
@@ -770,7 +767,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             return closedAt == null;
         }
 
-        /** Positive = over, negative = short. Only meaningful once closed. */
         public BigDecimal getVariance(){
             return countedCash.subtract(expectedCash);
         }
@@ -958,7 +954,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             return total;
         }
 
-        /** Orders placed between from and to (both inclusive), oldest first. */
         public List<Order> between(LocalDateTime from, LocalDateTime to){
             List<Order> result = new ArrayList<>();
             for (Order o : items){
@@ -987,7 +982,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             return total;
         }
 
-        /** One row per order line, with a header, for spreadsheets. */
         public static void exportTo(Path target, List<Order> orders){
             List<String[]> rows = new ArrayList<>();
             rows.add(new String[]{"Order ID", "Date", "Time", "Cashier", "Type", "Status", "SC/PWD", "SKU", "Item", "Options",

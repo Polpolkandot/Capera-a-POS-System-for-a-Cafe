@@ -3,6 +3,7 @@ package Setup;
 import Admin.SettingsScreen;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.FlowPane;
+import java.util.ArrayList;
 import java.util.List;
 import Login.LogInScreen.Account;
 import Inventory.InventoryScreen.CategoryStore;
@@ -32,11 +33,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/**
- * First-time setup: business details, theme, accounts, menu and a tour of the screens.
- * Shown until it is finished (settings.csv has setupDone=true). Every step saves as you go and never deletes
- * existing data, except "start with an empty menu", which is only offered before any sale has been made.
- */
 public class SetupScreen extends Main.POSCAFE.Screen {
     @Override
     public String getTitle(){
@@ -58,11 +54,9 @@ public class SetupScreen extends Main.POSCAFE.Screen {
     private final Label error = UI.label("", "error-text");
     private final Button back, next, skip;
     private int step;
-    /** Runs when Next is pressed; it calls fail() to keep the user on the step. */
     private Runnable validate = null;
     private boolean stepOk = true;
 
-    // Accounts step inputs (kept so Back/Next keeps what was typed).
     private final TextField adminUser = new TextField();
     private final PasswordField adminPass = new PasswordField(), adminConfirm = new PasswordField();
     private final TextField staffUser = new TextField();
@@ -86,7 +80,6 @@ public class SetupScreen extends Main.POSCAFE.Screen {
 
         ScrollPane scroll = new ScrollPane(stepBody);
         scroll.setFitToWidth(true);
-        // Let a step's cards stretch to the bottom of the window instead of leaving a blank area.
         scroll.viewportBoundsProperty().addListener((obs, old, now) -> stepBody.setMinHeight(now.getHeight()));
         VBox.setVgrow(scroll, Priority.ALWAYS);
         HBox footer = UI.row(12, error, UI.spacer(), back, skip, next);
@@ -175,7 +168,6 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         stepBody.getChildren().add(new VBox(6, UI.label(eyebrow, "eyebrow"), UI.label(title, "display"), sub));
     }
 
-    // Step 1
     private void businessStep(){
         heading("WELCOME", "Let's set up your POS", "This takes about two minutes. First, tell us about your business.");
         Label message = new Label();
@@ -184,19 +176,16 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         stepBody.getChildren().addAll(form, message);
         TextField nameField = (TextField) form.lookup(".text-field");
         validate = () -> {
-            // Save whatever is typed even if they did not press Save.
             String problem = app.getSettings().setBusinessName(nameField.getText());
             if (problem != null) fail(problem);
         };
     }
 
-    // Step 2
     private void themeStep(){
         heading("APPEARANCE", "Pick a look", "Click a theme to try it. It changes the whole system right away, and you can switch any time.");
         stepBody.getChildren().add(SettingsScreen.themePicker(app, t -> {}));
     }
 
-    // Step 3
     private void accountsStep(){
         AccountStore accounts = app.getAccounts();
         boolean factory = accounts.hasDefaultAdmin();
@@ -248,7 +237,6 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         };
     }
 
-    // Step 4
     private void menuStep(){
         InventoryStore inventory = app.getInventory();
         boolean canClear = app.getOrders().all().isEmpty();
@@ -346,7 +334,6 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         return row;
     }
 
-    // Step 5
     private void productsStep(){
         InventoryStore inventory = app.getInventory();
         heading("CATEGORIES & PRODUCTS", "Build your menu",
@@ -398,16 +385,11 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         stepBody.getChildren().add(new HBox(16, categories, products));
     }
 
-    private static String plural(int n, String one, String many){
-        return n + " " + (n == 1 ? one : many);
-    }
-
     private static String menuCount(InventoryStore inventory){
         int n = inventory.all().size();
         return n + (n == 1 ? " product" : " products") + " on the menu.";
     }
 
-    /** Validates and adds a product with an automatic SKU. Returns an error message or null. */
     public static String addProduct(InventoryStore inventory, String name, Category category, String priceText, String stockText){
         if (category == null) return "Add a category first.";
         BigDecimal price;
@@ -426,7 +408,6 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         return inventory.add(new Product(inventory.nextSku(category), clean, "", category, price, stock, Math.min(5, Math.max(0, stock / 4)), true));
     }
 
-    // Step 6
     private void tourStep(){
         heading("TOUR", "What each screen does", "Staff and admins each get their own app. You can open this guide again from Admin \u2192 Settings \u2192 Quick Guide.");
         VBox guide = guide();
@@ -435,50 +416,70 @@ public class SetupScreen extends Main.POSCAFE.Screen {
     }
 
     private void doneStep(){
-        heading("ALL SET", "You're ready to open", "Here is what you set up. Sign in with a staff account to sell, or with your admin account to manage the business.");
+        InventoryStore inventory = app.getInventory();
+        List<Account> accounts = app.getAccounts().all();
+        long staffCount = accounts.stream().filter(a -> !a.isAdmin()).count();
+        int productCount = inventory.all().size();
 
-        // What was set up
-        VBox business = infoCard("storefront", "Business", "Shown on sign-in, the top bar and receipts");
-        Label name = UI.label(app.getSettings().getBusinessName(), "headline");
+        Label sub = UI.label("Sign in with a staff account to sell, or with your admin account to manage the business.", "muted");
+        sub.setWrapText(true);
+        VBox words = new VBox(6, UI.label("ALL SET", "eyebrow"), UI.label("You're ready to open", "display"), sub);
+        HBox.setHgrow(words, Priority.ALWAYS);
+        Label name = UI.label(app.getSettings().getBusinessName(), "title");
         name.setWrapText(true);
         Region swatch = new Region();
         swatch.setMinSize(14, 14);
         swatch.setMaxSize(14, 14);
         swatch.setStyle("-fx-background-color: " + app.getSettings().getTheme().accent + "; -fx-background-radius: 999; -fx-border-color: rgba(128,128,128,0.4); -fx-border-radius: 999;");
-        business.getChildren().addAll(UI.row(14, app.logoView(56), name), UI.row(8, swatch, UI.label(app.getSettings().getTheme().getLabel() + " theme", "oat")));
+        HBox themeRow = UI.row(8, swatch, UI.label(app.getSettings().getTheme().getLabel() + " theme", "muted", "small"));
+        themeRow.setAlignment(Pos.CENTER);
+        VBox identity = new VBox(8, app.logoView(64), name, themeRow);
+        identity.setAlignment(Pos.CENTER);
+        identity.getStyleClass().add("inset");
+        identity.setPadding(new Insets(16));
+        identity.setMinWidth(200);
+        HBox hero = UI.row(20, UI.iconBadge("check_circle", 26, "modal-icon"), words, identity);
+        hero.getStyleClass().add("info-card");
 
-        VBox people = infoCard("person_add", "Accounts", "Who can sign in");
-        List<Account> accounts = app.getAccounts().all();
-        for (Account a : accounts.subList(0, Math.min(4, accounts.size()))){
-            people.getChildren().add(UI.row(10, UI.label(a.getUsername(), "body-bold"), UI.spacer(),
-                UI.label(a.isAdmin() ? "ADMIN" : "STAFF", "badge", a.isAdmin() ? "badge-amber" : "badge-sage")));
+        HBox stats = new HBox(16,
+            statTile("person_add", accounts.size() - staffCount, "Admin accounts"),
+            statTile("point_of_sale", staffCount, "Staff accounts"),
+            statTile("storefront", inventory.getCategories().all().size(), "Categories"),
+            statTile("bakery_dining", productCount, "Products on the menu"));
+        stepBody.getChildren().addAll(hero, stats);
+
+        VBox todo = new VBox(10, UI.label("BEFORE YOU OPEN", "eyebrow"));
+        if (staffCount == 0) todo.getChildren().add(tip("warning", "No staff yet. Add one in Admin → Accounts; admins can't ring up sales."));
+        if (productCount == 0) todo.getChildren().add(tip("warning", "The menu is empty. Add products in Admin → Inventory."));
+        if (todo.getChildren().size() > 1) {
+            todo.getStyleClass().add("info-card");
+            stepBody.getChildren().add(todo);
         }
-        if (accounts.size() > 4) people.getChildren().add(UI.label("+ " + (accounts.size() - 4) + " more", "muted", "small"));
-        if (accounts.stream().allMatch(Account::isAdmin)) people.getChildren().add(tip("warning", "No staff yet. Add one in Admin \u2192 Accounts before opening."));
 
-        InventoryStore inventory = app.getInventory();
-        VBox menu = infoCard("bakery_dining", "Menu", plural(inventory.getCategories().all().size(), "category", "categories") + " \u2022 " + menuCount(inventory));
-        menu.getChildren().add(categoryChips(inventory.getCategories().all(), 8));
-        if (inventory.all().isEmpty()) menu.getChildren().add(tip("warning", "The menu is empty. Add products in Admin \u2192 Inventory."));
-
-        HBox summary = new HBox(16, business, people, menu);
-
-        // How a day goes
         VBox staff = infoCard("point_of_sale", "Staff: a day at the counter", "Sign in with a staff account");
         staff.getChildren().addAll(
             numbered(1, "Open the drawer", "The first time POS opens, enter the cash in the drawer."),
-            numbered(2, "Ring up orders", "Tap items or scan a SKU + Enter, pick drink options, take cash."),
-            numbered(3, "Print the receipt", "Or reprint it later from Sales."),
-            numbered(4, "Close the shift", "Sales \u2192 Close Shift, count the cash and print the report."));
+            numbered(2, "Ring up orders", "Tap items to pick options, double-tap to quick add, or scan a SKU + Enter."),
+            numbered(3, "Take payment", "Tick SC / PWD on the order if needed; the receipt shows right after payment."),
+            numbered(4, "Close the shift", "Sales → Close Shift, count the cash and print the report."));
         VBox admin = infoCard("bar_chart", "Admin: running the business", "Sign in with your admin account");
         admin.getChildren().addAll(
             numbered(1, "Check Reports", "Best sellers, busiest hours and sales for any dates."),
             numbered(2, "Keep stock up", "Inventory flags low and sold-out items."),
             numbered(3, "Manage people", "Add staff and reset PINs in Accounts."),
-            numbered(4, "Back up often", "Settings \u2192 Back Up All Data saves everything to one ZIP."));
+            numbered(4, "Back up often", "Settings → Back Up All Data saves everything to one ZIP."));
         HBox routines = new HBox(16, staff, admin);
         VBox.setVgrow(routines, Priority.ALWAYS);
-        stepBody.getChildren().addAll(summary, routines);
+        stepBody.getChildren().addAll(UI.label("YOUR FIRST DAY", "eyebrow"), routines);
+    }
+
+    private static HBox statTile(String icon, long value, String label){
+        VBox words = new VBox(0, UI.label(String.valueOf(value), "headline"), UI.label(label, "muted", "small"));
+        HBox tile = UI.row(14, UI.iconBadge(icon, 20, "stat-icon"), words);
+        tile.getStyleClass().add("info-card");
+        tile.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(tile, Priority.ALWAYS);
+        return tile;
     }
 
     private static VBox infoCard(String icon, String title, String subtitle){
@@ -515,88 +516,131 @@ public class SetupScreen extends Main.POSCAFE.Screen {
         return grid;
     }
 
-    /** Overview of the staff and admin screens, as a grid of cards. Used by the tour step and the Quick Guide. */
+    private record GuideItem(String icon, String title, String summary, String... bullets) {}
+
+    private static final GuideItem[] STAFF_GUIDE = {
+        new GuideItem("point_of_sale", "POS", "Ring up orders",
+            "Tap a product to pick size, sugar and add-ons", "Double-tap a product to quick add it with the default options",
+            "Type or scan a SKU and press Enter", "Tick SC / PWD on the Current Order panel before checkout",
+            "After payment the receipt preview shows right away; Print Receipt sends it to the printer"),
+        new GuideItem("receipt_long", "Sales", "Today's sales and the cash drawer",
+            "Today's orders, with receipt reprints", "Expected cash in the drawer, updated live", "Close Shift at day end: count the cash, print the report"),
+        new GuideItem("inventory_2", "Inventory", "Stock at a glance (view only)",
+            "See what's low or sold out before a customer asks", "Search by name or SKU, filter by category", "Only admins can change products, prices or stock"),
+        new GuideItem("more_horiz", "More", "You and this register",
+            "Your profile picture and password", "Theme and receipt printer status", "Forgot your password? Use “Forgot password?” on the sign-in screen"),
+        new GuideItem("schedule", "Opening & closing", "Good to know",
+            "The first sale of the day asks for the opening cash", "Only staff can sell; admins never ring up orders", "Close the shift before leaving so tomorrow starts clean"),
+    };
+
+    private static final GuideItem[] ADMIN_GUIDE = {
+        new GuideItem("bar_chart", "Reports", "Sales trends",
+            "Today, 7 or 30 days, this month, or any dates", "Best sellers, busiest hours, sales by category", "Export orders to CSV"),
+        new GuideItem("receipt_long", "History", "Every order, any day",
+            "Pick a date; search by order ID or cashier", "Reprint receipts", "Void a sale; the items go back to stock"),
+        new GuideItem("inventory_2", "Inventory", "Your menu",
+            "Products, prices, pictures and stock", "Low-stock alerts; show or hide items on the POS", "Add, rename and re-icon categories"),
+        new GuideItem("person_add", "Accounts", "Who can sign in",
+            "Add staff and admins", "Reset a forgotten PIN", "Remove people who have left"),
+        new GuideItem("more_horiz", "Settings", "Your business and data",
+            "Business name, logo and theme", "Receipt printer status", "CSV import/export and one-click backups"),
+        new GuideItem("download", "Back up weekly", "Good to know",
+            "Everything lives in the data/ folder", "Settings → Back Up All Data saves it to one ZIP", "Keep a copy off this computer"),
+    };
+
     public static VBox guide(){
         return guide(true);
     }
 
-    /** Staff only see their own screens; the setup tour and admins see both apps. */
     public static VBox guide(boolean withAdmin){
-        GridPane staff = threeColumns(
-            guideCard("point_of_sale", "POS", "Ring up orders",
-                "Tap a product, or type/scan its SKU and press Enter", "Pick sizes, sugar levels and add-ons for drinks", "Take cash on the keypad; change and receipt are automatic"),
-            guideCard("receipt_long", "Sales", "Today's sales and the cash drawer",
-                "Today's orders, with receipt reprints", "Expected cash in the drawer, updated live", "Close Shift at day end: count the cash, print the report"),
-            guideCard("schedule", "Opening & closing", "Good to know",
-                "The first sale of the day asks for the opening cash", "Only staff can sell; admins never ring up orders", "Close the shift before leaving so tomorrow starts clean"),
-            guideCard("more_horiz", "More", "You and this register",
-                "Your profile picture and password", "Theme and receipt printer status", "Forgot your password? Use \u201cForgot password?\u201d on the sign-in screen"));
-        if (!withAdmin) return new VBox(14, UI.row(8, UI.label("STAFF APP", "eyebrow"), UI.label("at the counter", "muted", "small")), staff);
-        GridPane admin = threeColumns(
-            guideCard("bar_chart", "Reports", "Sales trends",
-                "Today, 7 or 30 days, this month, or any dates", "Best sellers, busiest hours, sales by category", "Export orders to CSV"),
-            guideCard("receipt_long", "History", "Every order, any day",
-                "Pick a date; search by order ID or cashier", "Reprint receipts", "Void a sale; the items go back to stock"),
-            guideCard("inventory_2", "Inventory", "Your menu",
-                "Products, prices, pictures and stock", "Low-stock alerts; show or hide items on the POS", "Add, rename and re-icon categories"),
-            guideCard("person_add", "Accounts", "Who can sign in",
-                "Add staff and admins", "Reset a forgotten PIN", "Remove people who have left"),
-            guideCard("more_horiz", "Settings", "Your business and data",
-                "Business name, logo and theme", "Receipt printer status", "CSV import/export and one-click backups"),
-            guideCard("download", "Back up weekly", "Good to know",
-                "Everything lives in the data/ folder", "Settings \u2192 Back Up All Data saves it to one ZIP", "Keep a copy off this computer"));
-        VBox.setVgrow(staff, Priority.SOMETIMES);
-        VBox.setVgrow(admin, Priority.ALWAYS);
-        return new VBox(14,
-            UI.row(8, UI.label("STAFF APP", "eyebrow"), UI.label("at the counter", "muted", "small")), staff,
-            UI.row(8, UI.label("ADMIN APP", "eyebrow"), UI.label("running the business", "muted", "small")), admin);
+        VBox list = new VBox(8);
+        list.setPrefWidth(290);
+        list.setMinWidth(240);
+        VBox detail = new VBox(14);
+        detail.getStyleClass().add("info-card");
+        detail.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(detail, Priority.ALWAYS);
+        HBox panes = new HBox(16, list, detail);
+        VBox.setVgrow(panes, Priority.ALWAYS);
+
+        VBox guide = new VBox(16);
+        if (withAdmin) {
+            javafx.scene.control.ToggleGroup apps = new javafx.scene.control.ToggleGroup();
+            javafx.scene.control.ToggleButton staffApp = UI.chip("Staff app • at the counter");
+            javafx.scene.control.ToggleButton adminApp = UI.chip("Admin app • running the business");
+            staffApp.setGraphic(UI.icon("point_of_sale", 16));
+            adminApp.setGraphic(UI.icon("bar_chart", 16));
+            staffApp.setToggleGroup(apps);
+            adminApp.setToggleGroup(apps);
+            staffApp.setSelected(true);
+            staffApp.setOnAction(e -> fillGuide(list, detail, STAFF_GUIDE, "Staff app"));
+            adminApp.setOnAction(e -> fillGuide(list, detail, ADMIN_GUIDE, "Admin app"));
+            apps.selectedToggleProperty().addListener((obs, old, now) -> {
+                if (now == null && old != null) old.setSelected(true);
+            });
+            guide.getChildren().add(UI.row(8, staffApp, adminApp));
+        }
+        guide.getChildren().add(panes);
+        fillGuide(list, detail, STAFF_GUIDE, "Staff app");
+        return guide;
     }
 
-    private static GridPane threeColumns(Node... cards){
-        GridPane grid = new GridPane();
-        grid.setHgap(14);
-        grid.setVgap(14);
-        for (int i = 0; i < 3; i++){
-            javafx.scene.layout.ColumnConstraints third = new javafx.scene.layout.ColumnConstraints();
-            third.setPercentWidth(100.0 / 3);
-            grid.getColumnConstraints().add(third);
+    private static void fillGuide(VBox list, VBox detail, GuideItem[] items, String appName){
+        list.getChildren().clear();
+        List<Runnable> pickers = new ArrayList<>();
+        for (int i = 0; i < items.length; i++){
+            GuideItem item = items[i];
+            int number = i + 1;
+            Label summary = UI.label(item.summary(), "muted", "small");
+            summary.setWrapText(true);
+            VBox words = new VBox(1, UI.label(item.title(), "body-bold"), summary);
+            HBox.setHgrow(words, Priority.ALWAYS);
+            HBox row = UI.row(12, UI.iconBadge(item.icon(), 18, "stat-icon"), words);
+            row.getStyleClass().add("list-row");
+            row.setFocusTraversable(true);
+            row.setAccessibleText(item.title() + ": " + item.summary());
+            Runnable pick = () -> {
+                for (Node other : list.getChildren()) other.getStyleClass().remove("active");
+                row.getStyleClass().add("active");
+                showGuideItem(detail, item, appName, number, items.length);
+            };
+            row.setOnMouseClicked(e -> pick.run());
+            row.setOnKeyPressed(e -> {
+                if (e.getCode() == javafx.scene.input.KeyCode.ENTER || e.getCode() == javafx.scene.input.KeyCode.SPACE) pick.run();
+            });
+            pickers.add(pick);
+            list.getChildren().add(row);
         }
-        for (int row = 0; row * 3 < cards.length; row++){
-            javafx.scene.layout.RowConstraints grow = new javafx.scene.layout.RowConstraints();
-            grow.setVgrow(Priority.ALWAYS);
-            grid.getRowConstraints().add(grow);
-        }
-        for (int i = 0; i < cards.length; i++){
-            grid.add(cards[i], i % 3, i / 3);
-        }
-        return grid;
+        pickers.get(0).run();
     }
 
-    private static VBox guideCard(String icon, String title, String summary, String... bullets){
-        VBox card = infoCard(icon, title, summary);
-        for (String b : bullets){
-            Label line = UI.label("\u2022  " + b, "bullet");
-            line.setWrapText(true);
-            card.getChildren().add(line);
+    private static void showGuideItem(VBox detail, GuideItem item, String appName, int number, int count){
+        Label summary = UI.label(item.summary(), "muted");
+        summary.setWrapText(true);
+        VBox titles = new VBox(4, UI.label(appName.toUpperCase() + "  •  " + number + " OF " + count, "eyebrow"),
+            UI.label(item.title(), "display"), summary);
+        HBox.setHgrow(titles, Priority.ALWAYS);
+        detail.getChildren().setAll(UI.row(16, UI.iconBadge(item.icon(), 26, "modal-icon"), titles), UI.divider());
+        for (String bullet : item.bullets()){
+            Label text = UI.label(bullet, "oat");
+            text.setWrapText(true);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            HBox line = UI.row(12, UI.icon("check_circle", 18), text);
+            line.setAlignment(Pos.TOP_LEFT);
+            detail.getChildren().add(line);
         }
-        card.setPrefWidth(200);
-        return card;
-    }
-
-    private static ScrollPane guideScroll(boolean withAdmin){
-        ScrollPane scroll = new ScrollPane(guide(withAdmin));
-        scroll.setFitToWidth(true);
-        scroll.setPrefViewportHeight(560);
-        return scroll;
     }
 
     public static void showGuide(POSCAFE app){
         VBox body = new VBox(16);
-        Modal modal = new Modal(app, body, 1000);
+        Modal modal = new Modal(app, body, 960);
         Button close = UI.button("Got it", "btn-primary", () -> modal.close(true));
         close.setDefaultButton(true);
-        body.getChildren().addAll(UI.row(12, new VBox(2, UI.label("Quick Guide", "headline"), UI.label("What each screen does", "muted")), UI.spacer()),
-            guideScroll(app.getCurrentUser() == null || app.getCurrentUser().isAdmin()), Modal.buttons(close));
+        VBox guide = guide(app.getCurrentUser() == null || app.getCurrentUser().isAdmin());
+        guide.setPrefHeight(520);
+        body.getChildren().addAll(UI.row(12, UI.iconBadge("receipt_long", 20, "stat-icon"),
+                new VBox(2, UI.label("Quick Guide", "headline"), UI.label("Pick a screen to see what it does", "muted"))),
+            guide, Modal.buttons(close));
         modal.showAndWait();
     }
 }

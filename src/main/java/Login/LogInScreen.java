@@ -94,7 +94,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
         root.getChildren().add(shade);
     }
 
-    /** Staff send a password-reset ticket; admins see it on the Accounts screen. */
     private static void forgotPassword(POSCAFE app, String typedUser){
         VBox body = new VBox(16);
         Modal modal = new Modal(app, body, 440);
@@ -133,7 +132,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
 
     public record ResetRequest(String username, LocalDateTime requestedAt, String note) {}
 
-    /** Open password-reset tickets, one per staff username, in data/reset_requests.csv. */
     public static class ResetRequestStore extends CsvStore<ResetRequest> {
         public ResetRequestStore(Path dataDir){
             super(dataDir.resolve("reset_requests.csv"));
@@ -150,7 +148,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
             return new String[]{r.username(), r.requestedAt().toString(), r.note()};
         }
 
-        /** Returns an error message, or null when the ticket is saved. Asking again just refreshes the ticket. */
         public String request(String username, String note, AccountStore accounts){
             if (username == null || username.isBlank()) return "Please enter your username.";
             Account account = accounts.find(username);
@@ -164,7 +161,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
             return null;
         }
 
-        /** Closes the ticket for this user, if any (after a reset, a dismiss, or removing the account). */
         public void resolve(String username){
             if (items.removeIf(r -> r.username().equalsIgnoreCase(username))) save();
         }
@@ -267,7 +263,6 @@ public class LogInScreen extends Main.POSCAFE.Screen{
 
         @Override
         protected Account fromRow(String[] row){
-            // Older files have a 5th "permissions" column; the role alone decides access now, so it is ignored.
             return new Account(row[0], row[1], row[2], Role.valueOf(row[3]));
         }
 
@@ -314,15 +309,10 @@ public class LogInScreen extends Main.POSCAFE.Screen{
             return null;
         }
 
-        /** True while the factory admin/admin123 login still works, i.e. the system has not been secured yet. */
         public boolean hasDefaultAdmin(){
             return authenticate(DEFAULT_ADMIN, DEFAULT_PASSWORD) != null;
         }
 
-        /**
-         * First-time setup: creates the owner's admin account and removes the factory admin/admin123 login.
-         * Returns an error message (nothing changes) or null.
-         */
         public String claimAdmin(String username, String password){
             Account factory = authenticate(DEFAULT_ADMIN, DEFAULT_PASSWORD);
             boolean reusingName = factory != null && factory.getUsername().equalsIgnoreCase(username == null ? "" : username.trim());

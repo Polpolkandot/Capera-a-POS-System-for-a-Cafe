@@ -101,8 +101,8 @@ public class ReportsScreen extends Main.POSCAFE.Screen {
     }
 
     private void setRange(ToggleButton chip, LocalDate from, LocalDate to){
-        chip.setSelected(true); // clicking the active chip again would otherwise un-highlight it
-        settingRange = true; // DatePicker fires onAction on setValue too
+        chip.setSelected(true);
+        settingRange = true;
         fromPicker.setValue(from);
         toPicker.setValue(to);
         settingRange = false;
@@ -233,7 +233,6 @@ public class ReportsScreen extends Main.POSCAFE.Screen {
         }
     }
 
-    /** Sales numbers for a list of orders. Voided orders are counted separately and left out of sales. */
     public static class SalesReport {
         public record Seller(String name, int quantity, BigDecimal revenue) {}
 
@@ -274,7 +273,6 @@ public class ReportsScreen extends Main.POSCAFE.Screen {
             return orders.size() - orderCount();
         }
 
-        /** Grouped by product (all options together), most sold first; ties go to higher revenue. */
         public List<Seller> bestSellers(int limit){
             Map<String, Seller> bySku = new LinkedHashMap<>();
             for (Order o : completed()){
@@ -288,7 +286,6 @@ public class ReportsScreen extends Main.POSCAFE.Screen {
             return result.subList(0, Math.min(limit, result.size()));
         }
 
-        /** Line totals before discounts, in menu order. Products deleted from the catalog show as "Other". */
         public Map<String, BigDecimal> byCategory(){
             Map<String, BigDecimal> totals = new LinkedHashMap<>();
             for (Category c : inventory.getCategories().all()){
@@ -304,7 +301,6 @@ public class ReportsScreen extends Main.POSCAFE.Screen {
             return totals;
         }
 
-        /** Net sales per hour of day (0-23), only hours that had sales. */
         public Map<Integer, BigDecimal> byHour(){
             Map<Integer, BigDecimal> totals = new TreeMap<>();
             for (Order o : completed()){

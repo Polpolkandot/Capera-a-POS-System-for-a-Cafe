@@ -41,7 +41,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
-/** Admin only: business details, look, printer, data import/export and backups. */
 public class SettingsScreen extends Main.POSCAFE.Screen {
     @Override
     public String getTitle(){
@@ -55,7 +54,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
             UI.label("CONFIGURATION", "eyebrow"),
             UI.label("Settings", "display"),
             UI.label("Your business, the look of the system, and your data", "muted"));
-        // Both columns stretch to the same height: System Info (left) and the printer box (right) take up the slack.
         VBox info = buildSystemInfo();
         VBox.setVgrow(info, Priority.ALWAYS);
         VBox left = new VBox(20, buildBusiness(), buildTheme(), info);
@@ -90,7 +88,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    /** Business name + logo controls. Shared with first-time setup; changes save immediately. */
     public static VBox businessForm(POSCAFE app, Label message){
         Settings settings = app.getSettings();
         TextField name = new TextField(settings.getBusinessName());
@@ -137,7 +134,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    /** One row of four compact theme cards, each with a tiny mock-up of the app. Picking one switches the whole app immediately. */
     public static GridPane themePicker(POSCAFE app, Consumer<Theme> onPick){
         GridPane grid = new GridPane();
         grid.setHgap(12);
@@ -152,7 +148,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
             Theme theme = themes[i];
             Region dot = new Region();
             dot.getStyleClass().add("check-dot");
-            // Name only, so the card stays short; the description is in the tooltip and for screen readers.
             VBox card = new VBox(8, mockup(theme), UI.row(8, dot, UI.label(theme.getLabel(), "body-bold")));
             javafx.scene.control.Tooltip.install(card, new javafx.scene.control.Tooltip(theme.getDescription()));
             card.setPadding(new Insets(10));
@@ -168,7 +163,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return grid;
     }
 
-    /** A tiny drawing of the POS (top bar, product tiles, order panel, nav) in the theme's own colours. */
     private static VBox mockup(Theme t){
         HBox top = new HBox(5, block(t.accent, 9, 9, 999, 1), block(t.text, 34, 5, 3, 0.85), UI.spacer(), block(t.text, 16, 5, 3, 0.35));
         top.setAlignment(Pos.CENTER_LEFT);
@@ -214,7 +208,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return "-fx-background-color: " + color + "; -fx-background-radius: " + radius + ";";
     }
 
-    /** A plain rounded bar (width 0 = stretch). */
     private static Region block(String color, double w, double h, double radius, double opacity){
         Region r = new Region();
         if (w > 0) r.setMinWidth(w);
@@ -284,7 +277,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         modal.showAndWait();
     }
 
-    /** Zips every file in the data folder (not subfolders) into target. */
     public static void backupTo(Path dataDir, Path target){
         try (OutputStream out = Files.newOutputStream(target); ZipOutputStream zip = new ZipOutputStream(out);
              Stream<Path> files = Files.list(dataDir)) {
@@ -298,7 +290,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         }
     }
 
-    /** Default-printer status. Shared with the staff More screen; recheck rebuilds the calling screen. */
     public static VBox printerCard(POSCAFE app, Runnable recheck){
         Printer printer = Printer.getDefaultPrinter();
         int installed = Printer.getAllPrinters().size();
@@ -313,7 +304,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    /** Version, where the data lives, and a count of everything in it. Fills the bottom of the left column. */
     private VBox buildSystemInfo(){
         Button guide = UI.button("receipt_long", "Quick Guide", "btn-ghost", () -> SetupScreen.showGuide(app));
         Button rerun = UI.button("refresh", "Run Setup Again", "btn-ghost", () -> {
@@ -346,7 +336,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
                 plural(today.size(), "order", "orders") + " \u2022 " + (open == null ? "no shift open" : open.getId() + " open since "
                     + open.getOpenedAt().format(DateTimeFormatter.ofPattern("h:mm a")))),
         };
-        // One row of four, so the panel fits the space under the theme cards without making the page scroll.
         GridPane tiles = new GridPane();
         tiles.setHgap(12);
         for (int i = 0; i < cards.length; i++){
@@ -356,7 +345,7 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
             tiles.add(cards[i], i, 0);
         }
         javafx.scene.layout.RowConstraints grow = new javafx.scene.layout.RowConstraints();
-        grow.setVgrow(Priority.ALWAYS); // tiles stretch when the panel is given extra height
+        grow.setVgrow(Priority.ALWAYS);
         tiles.getRowConstraints().add(grow);
         VBox.setVgrow(tiles, Priority.ALWAYS);
 

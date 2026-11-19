@@ -89,7 +89,6 @@ public class MenuScreen extends Main.POSCAFE.Screen{
         refresh();
     }
 
-    /** Enter in the search box adds the exact SKU match (barcode scanners type the SKU + Enter), else the first card. */
     private void addTopResult(){
         String query = searchField.getText().trim();
         if (query.isEmpty()) return;
@@ -108,7 +107,6 @@ public class MenuScreen extends Main.POSCAFE.Screen{
         searchField.requestFocus();
     }
 
-    /** Amber badge listing items on the POS that are low or sold out; null when all are fine. */
     private Label makeStockAlert(){
         List<String> names = new ArrayList<>();
         int soldOut = 0;
@@ -199,7 +197,17 @@ public class MenuScreen extends Main.POSCAFE.Screen{
             card.getStyleClass().add("unavailable");
             card.setDisable(true);
         }
-        card.setOnAction(e -> checkout.addProduct(product));
+        javafx.animation.PauseTransition singleTap = new javafx.animation.PauseTransition(javafx.util.Duration.millis(200));
+        singleTap.setOnFinished(e -> javafx.application.Platform.runLater(() -> checkout.addProduct(product)));
+        card.setOnAction(e -> {
+            if (singleTap.getStatus() == javafx.animation.Animation.Status.RUNNING) {
+                singleTap.stop();
+                checkout.quickAdd(product);
+            } else {
+                singleTap.playFromStart();
+            }
+        });
+        card.setTooltip(new Tooltip("Tap to choose options • double-tap to quick add"));
         return card;
     }
 }

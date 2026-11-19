@@ -101,9 +101,9 @@ A full-window wizard with a step list on the left. Each step saves as you go, an
    - *Keep the current menu* / *Start with the sample café menu*: shows the categories and first items with prices.
    - *Start with an empty menu*: only offered while no sales have been recorded, so history is never lost.
 5. **Categories & Products** (optional): add, rename and re-icon categories; quick-add products with an automatic SKU.
-6. **Tour**: cards explaining every staff and admin screen.
+6. **Tour**: the Quick Guide. Switch between the Staff and Admin app, pick a screen from the list on the left, and its details show on the right.
 
-The last page summarises what was set up (business, accounts, menu) and gives a four-step daily routine for staff and for admins. It also warns you if there are no staff accounts or the menu is empty.
+The last page opens with a "You're ready to open" banner beside the business logo, name and theme. Below it are counts of admin accounts, staff accounts, categories and products, and a "Before you open" box that appears only when there are no staff accounts or the menu is empty. It ends with a four-step first day for staff and for admins.
 
 Setup can be run again from **Settings → Run First-Time Setup Again**.
 
@@ -117,7 +117,7 @@ A card over the coffee photo with the business logo, "Sign In to *business name*
 
 ### Staff app
 
-Navigation: **POS · Sales**. Staff can sell and close the shift; they cannot change the menu, accounts or settings, and cannot void sales.
+Navigation: **POS · Sales · Inventory · More**. Staff can sell and close the shift. They can view Inventory but cannot change it (it is marked VIEW ONLY). They also cannot change accounts or settings, and cannot void sales.
 
 #### POS
 
@@ -127,16 +127,17 @@ Navigation: **POS · Sales**. Staff can sell and close the shift; they cannot ch
   - **Category chips** in one row that scrolls sideways (mouse wheel works).
   - Product cards with picture, description, price, and "N left" / "Sold out" labels.
 - **Options picker**: tapping a drink opens size, temperature, sugar and add-on chips with prices, a note field, and a running total ("Add to Order • ₱200.00").
+- **Double-tap to quick add**: double-tapping a product card adds one to the Current Order straight away, with the first choice of each pick-one option and no add-ons.
 - **Current Order (right)**
   - Dine-In / Takeout toggle and the next order number.
   - Each line shows its options and note, − / + quantity, ✎ **Edit** (or double-click), and × remove.
   - **Edit dialog**: product description, price, SKU and stock; change options, note and quantity (limited to the stock that's actually left). Editing a line into an exact copy of another merges the two.
-  - Subtotal, VAT 12 % (included), total, **Proceed to Checkout**.
+  - **SC/PWD discount** checkbox (VAT-exempt, then 20 % off), subtotal, VAT 12 % (included) or the SC/PWD deductions, total, **Proceed to Checkout**.
 - **Start Shift**: the first time POS opens with no open shift, staff enter the opening cash (default ₱5,000).
 
 #### Payment
 
-Total due, an **SC/PWD discount** checkbox (VAT-exempt, then 20 % off), cash entry with an on-screen keypad and quick-cash chips (exact, next ₱100 / ₱500 / ₱1,000), and a live change-due box. Completing payment shows a summary with **Print Receipt** or **New Order**.
+Total due, a badge saying whether the SC/PWD discount from the Current Order applies, cash entry with an on-screen keypad and quick-cash chips (exact, next ₱100 / ₱500 / ₱1,000), and a live change-due box. Completing payment replaces the form in the same tab with two panels of the same size side by side: totals and change due on the left, and the receipt preview on the right, which scrolls when the order is long. **Print Receipt** prints straight to the default printer, and **New Order** (Enter) starts the next sale.
 
 #### Sales
 

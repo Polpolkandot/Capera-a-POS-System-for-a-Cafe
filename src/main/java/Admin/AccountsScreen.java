@@ -22,7 +22,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
-/** Admin only: add staff and admins, reset passwords, remove accounts. */
 public class AccountsScreen extends Main.POSCAFE.Screen {
     @Override
     public String getTitle(){
@@ -71,7 +70,6 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
         return box;
     }
 
-    /** Open "forgot password" tickets from staff, newest first. */
     private VBox buildRequests(){
         java.util.List<ResetRequest> requests = app.getResetRequests().all();
         VBox titles = new VBox(2, UI.label("Password Reset Requests", "headline"), UI.label("Staff who forgot their password. Set a new one, then tell them in person.", "muted"));
@@ -198,7 +196,7 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
         if (!modal.showAndWait()) return;
         if (app.getResetRequests().all().stream().anyMatch(r -> r.username().equalsIgnoreCase(account.getUsername()))) {
             app.getResetRequests().resolve(account.getUsername());
-            app.showAccountsScreen(); // rebuild so the ticket disappears
+            app.showAccountsScreen();
             return;
         }
         showMessage("Password for " + account.getUsername() + " was changed.", true);
