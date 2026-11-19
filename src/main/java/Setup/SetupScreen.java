@@ -184,14 +184,12 @@ public class SetupScreen extends Main.POSCAFE.Screen {
 
     private void themeStep(){
         heading("APPEARANCE", "Pick a look", "Click a theme to try it. It changes the whole system right away, and you can switch any time.");
-        // previews as big as the width allows (one row of 4), centred in the leftover height, with side margins
         VBox themes = new VBox();
         themes.setAlignment(Pos.CENTER);
         themes.setPadding(new Insets(0, 40, 0, 40));
         VBox.setVgrow(themes, Priority.ALWAYS);
         double[] shown = {0};
         themes.widthProperty().addListener((obs, old, now) -> {
-            // the row of 4 cards needs about 700px per 1x of scale; round down so it always fits
             double scale = Math.max(0.6, Math.min(2.2, Math.floor((now.doubleValue() - 80) / 700 * 10) / 10));
             if (scale == shown[0]) return;
             shown[0] = scale;

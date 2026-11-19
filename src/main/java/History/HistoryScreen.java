@@ -260,7 +260,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
 
     private void refreshList(){
         orderList.getChildren().clear();
-        // shortcut: View All renders every order at once; page it if the log grows into the thousands
         for (Order o : orders.onDate(showAll ? null : today, searchField.getText())){
             orderList.getChildren().add(makeOrderRow(o));
         }
@@ -947,7 +946,6 @@ public class HistoryScreen extends Main.POSCAFE.Screen{
             }
         }
 
-        /** Newest first; a null date means every day. */
         public List<Order> onDate(LocalDate date, String text){
             String query = text == null ? "" : text.trim().toLowerCase();
             List<Order> result = new ArrayList<>();

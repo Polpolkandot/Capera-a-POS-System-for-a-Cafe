@@ -366,7 +366,6 @@ public class CheckoutScreen extends Main.POSCAFE.Screen{
         boolean[] committed = {false};
         Runnable commit = () -> {
             String text = qty.getText().trim();
-            // committed stops a second run when the error dialog or refresh takes focus away
             if (committed[0] || text.equals(String.valueOf(line.getQuantity()))) return;
             committed[0] = true;
             if (text.equals("0")) {

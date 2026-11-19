@@ -995,7 +995,6 @@ public class POSCAFE extends Application {
             return row;
         }
 
-        /** Yes/no prompt before an important action, styled like Void Order when danger is true. */
         public static boolean confirm(POSCAFE app, String icon, String title, String subtitle, String message, String confirmText, boolean danger){
             VBox body = new VBox(18);
             Modal modal = new Modal(app, body, 440);
@@ -1456,14 +1455,12 @@ public class POSCAFE extends Application {
         }
     }
 
-    /** Lets the user pick the part of a picture to keep, then saves that part at full resolution. SQUARE crops are circles. */
     public static final class ImageCropper {
         public static final double SQUARE = 1, CARD = 16.0 / 10;
         private static final double VIEW_W = 460, VIEW_H = 340;
 
         private ImageCropper(){}
 
-        /** Shows the crop dialog; returns a temporary PNG of the chosen area, or null if cancelled. */
         public static Path crop(POSCAFE app, File file, double aspect, String title){
             BufferedImage source;
             try {
@@ -1492,7 +1489,6 @@ public class POSCAFE extends Application {
             frame.setCursor(Cursor.MOVE);
             boolean round = aspect == SQUARE;
             if (round) {
-                // a rectangle whose corner arcs equal its size is a circle
                 frame.arcWidthProperty().bind(frame.widthProperty());
                 frame.arcHeightProperty().bind(frame.heightProperty());
             }
@@ -1522,7 +1518,6 @@ public class POSCAFE extends Application {
                 shade.run();
             });
 
-            // zoom = fraction of the largest frame that fits; keeps the frame centred where it was
             Slider zoom = new Slider(0.15, 1, 1);
             HBox.setHgrow(zoom, Priority.ALWAYS);
             zoom.setAccessibleText("Zoom");
@@ -1554,12 +1549,10 @@ public class POSCAFE extends Application {
             return save(source, x, y, w, h, round);
         }
 
-        /** Copies the area to a temp PNG; round leaves everything outside the circle transparent. */
         static Path save(BufferedImage source, int x, int y, int w, int h, boolean round){
             BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = out.createGraphics();
             if (round) {
-                // paint a smooth circle mask, then draw the picture only where the mask is
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.fill(new Ellipse2D.Double(0, 0, w, h));
                 g.setComposite(AlphaComposite.SrcIn);
@@ -1581,9 +1574,7 @@ public class POSCAFE extends Application {
         }
     }
 
-    /** Dashed area that takes a dropped picture file, or opens a file chooser when clicked. */
     public static class ImageDropZone extends VBox {
-        /** preview is shown inside the zone; the caller keeps it up to date. */
         public ImageDropZone(POSCAFE app, String chooserTitle, Node preview, Consumer<File> onFile){
             super(8);
             setAlignment(Pos.CENTER);
@@ -1620,7 +1611,6 @@ public class POSCAFE extends Application {
                 File file = imageFile(e.getDragboard());
                 e.setDropCompleted(file != null);
                 e.consume();
-                // the crop dialog blocks, so open it after the drop gesture has finished
                 if (file != null) Platform.runLater(() -> onFile.accept(file));
             });
         }
@@ -1634,18 +1624,11 @@ public class POSCAFE extends Application {
         }
     }
 
-    /** Round picture with a pencil on hover. Clicking opens a dialog to drop or browse a file, crop it to a circle, or reset it. */
     public static class PictureButton extends Button {
         private final double size;
         private final DoubleFunction<Node> view;
         private final Label pencil = new Label();
 
-        /**
-         * @param view    draws the current picture at a given size
-         * @param custom  whether a custom picture is set (enables the reset button)
-         * @param set     stores the cropped PNG
-         * @param clear   goes back to no picture / the default
-         */
         public PictureButton(POSCAFE app, String title, DoubleFunction<Node> view, BooleanSupplier custom, Consumer<Path> set, Runnable clear, String clearLabel){
             this(app, title, view, custom, set, clear, clearLabel, 72);
         }

@@ -234,7 +234,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
 
     private void refreshTable(){
         table.getChildren().clear();
-        // staff can't change what's on the POS, so they don't get the ON POS column at all
         String[] headers = readOnly ? new String[]{"PRODUCT & SKU", "CATEGORY", "PRICE", "STOCK", "STATUS"}
             : new String[]{"PRODUCT & SKU", "CATEGORY", "PRICE", "STOCK", "STATUS", "ON POS"};
         for (int i = 0; i < headers.length; i++){
@@ -500,7 +499,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         return card;
     }
 
-    /** Checkbox that reveals one row per variation: name, extra cost, and +/- buttons. getText() uses the Option.parse format. */
     public static class VariationEditor extends VBox {
         private final CheckBox enabled;
         private final VBox rows = new VBox(8);
@@ -526,7 +524,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         private void addRow(HBox after, String name, String price){
             TextField nameInput = new TextField(name);
             nameInput.setPromptText(group + " name, e.g. " + (group.equals("Size") ? "Large" : "Vanilla"));
-            // commas and + are the separators in the stored text, so keep them out of names
             nameInput.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("[^,+]*") ? c : null));
             HBox.setHgrow(nameInput, Priority.ALWAYS);
             TextField priceInput = new TextField(price);
@@ -569,7 +566,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
         }
     }
 
-    /** 160x100 preview of a product picture, or a note when there is none. */
     private static Node thumbnail(String file){
         String url = ProductImages.url(file);
         if (url == null) {
@@ -654,7 +650,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return sizes;
         }
 
-        /** Comma list like "Small, Large +30"; throws IllegalArgumentException if malformed. */
         public void setSizes(String sizes){
             this.sizes = Option.format(Option.parse("Size", sizes));
         }
@@ -1059,7 +1054,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return String.join(", ", names);
         }
 
-        /** Parses "Small, Medium +20, Large +35" into single-choice options of one group. */
         public static List<Option> parse(String group, String text){
             List<Option> result = new ArrayList<>();
             if (text == null) return result;
@@ -1153,7 +1147,6 @@ public class InventoryScreen extends Main.POSCAFE.Screen{
             return groups;
         }
 
-        /** Category options, with the product's own sizes replacing the category's and its flavors added. */
         public Map<String, List<Option>> groupsFor(Product product){
             Map<String, List<Option>> groups = groupsFor(product.getCategory());
             List<Option> sizes = Option.parse("Size", product.getSizes());

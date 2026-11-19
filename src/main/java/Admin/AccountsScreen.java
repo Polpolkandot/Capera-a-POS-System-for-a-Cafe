@@ -111,7 +111,6 @@ public class AccountsScreen extends Main.POSCAFE.Screen {
         messageLabel.setWrapText(true);
         Button create = UI.button("person_add", "Add Account", "btn-primary", () -> {
             String username = usernameInput.getText().trim();
-            // blank input skips the prompt so add() can explain what's missing
             if (!username.isEmpty() && !Modal.confirm(app, "person_add", "Add Account?", null,
                 "Create a " + roleInput.getValue().getLabel().toLowerCase() + " account for \"" + username + "\"?", "Add Account", false)) return;
             String error = accounts.add(username, pinInput.getText(), roleInput.getValue());

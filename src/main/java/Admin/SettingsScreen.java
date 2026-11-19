@@ -91,7 +91,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return businessForm(app, message, false);
     }
 
-    /** large: the setup wizard's layout, with a big logo centred in the space under the name. */
     public static VBox businessForm(POSCAFE app, Label message, boolean large){
         Settings settings = app.getSettings();
         TextField name = new TextField(settings.getBusinessName());
@@ -129,7 +128,6 @@ public class SettingsScreen extends Main.POSCAFE.Screen {
         return themePicker(app, onPick, 1);
     }
 
-    /** One row of theme cards; scale enlarges the mini screen previews (the setup wizard uses a bigger one). */
     public static GridPane themePicker(POSCAFE app, Consumer<Theme> onPick, double scale){
         GridPane grid = new GridPane();
         grid.setHgap(12 * scale);
