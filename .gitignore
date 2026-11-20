@@ -25,3 +25,5 @@ hs_err_pid*
 /*.zip
 /capera-*.csv
 docs/
+demo-video/
+docs/
