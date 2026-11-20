@@ -4,6 +4,17 @@ A point-of-sale system for cafés, written in Java with JavaFX. Staff ring up or
 
 *Legends are born this day.*
 
+## Developers
+
+![Our team](assets/team.png)
+
+| # | Name | Role |
+|---|---|---|
+| 01 | Revel | Founder |
+| 02 | Elijah | Founder |
+| 03 | Sean | Founder |
+| 04 | Rain | Founder |
+
 ---
 
 ## Contents
@@ -297,13 +308,4 @@ docs/OOP-PILLARS.docx        Presentation script: the four pillars of OOP, scree
 | `SettingsTest` | Business name, theme, logo, setup flag, every theme defines every colour, every icon the screens use exists, ZIP backup |
 | `DataFileTest` | CSV quoting and parsing |
 
-## Developers
 
-![Our team](assets/team.png)
-
-| # | Name | Role |
-|---|---|---|
-| 01 | Revel | Founder |
-| 02 | Elijah | Founder |
-| 03 | Sean | Founder |
-| 04 | Rain | Founder |
